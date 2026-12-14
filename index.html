@@ -147,10 +147,10 @@ tr.ours td{background:#f8ece2 !important; font-weight:700}
 .keyeq-head .tag-k{font:700 13px var(--mono); color:#f0b27a; letter-spacing:.03em; text-transform:uppercase}
 .keyeq-head .src-k{font:12px var(--mono); color:#bba98f}
 .keyeq .plain{font-size:15.5px; line-height:1.75; color:#f6efe6; margin:0 0 12px}
-.keyeq .w-a{color:#67e8f9; border-bottom:1.5px dashed #67e8f9; padding-bottom:1px; font-weight:700}
-.keyeq .w-b{color:#fbbf24; border-bottom:1.5px dashed #fbbf24; padding-bottom:1px; font-weight:700}
-.keyeq .w-c{color:#c4b5fd; border-bottom:1.5px dashed #c4b5fd; padding-bottom:1px; font-weight:700}
-.keyeq .w-d{color:#86efac; border-bottom:1.5px dashed #86efac; padding-bottom:1px; font-weight:700}
+.keyeq .w-a{color:#67e8f9; font-weight:700}
+.keyeq .w-b{color:#fbbf24; font-weight:700}
+.keyeq .w-c{color:#c4b5fd; font-weight:700}
+.keyeq .w-d{color:#86efac; font-weight:700}
 .keyeq .tex-dark{text-align:center; font-size:23px; padding:12px 14px; background:rgba(0,0,0,.22); border-radius:8px; margin:8px 0 12px; font-family:"Times New Roman","Noto Serif TC",serif; font-style:italic}
 .keyeq .tex-dark sub{font-style:normal; font-size:70%}
 .keyeq .ex-line{font-size:13.5px; color:#e5d8c8; background:rgba(255,255,255,.05); border-radius:6px; padding:8px 12px; margin:6px 0}
@@ -313,13 +313,15 @@ table.symtab tr:nth-child(even) td{background:var(--bg)}
 .eqx .exw{margin:0 16px 16px; background:var(--bg)}
 .exw > .lb{font-weight:700; color:var(--accent); font-size:14.5px; margin-bottom:6px; display:flex; gap:8px; align-items:center}
 .exw > .lb .tag{background:var(--navy)}
-.subst{display:grid; grid-template-columns:minmax(150px,.9fr) 22px minmax(0,1.6fr) minmax(70px,auto); gap:6px 10px; align-items:center; padding:7px 0; border-bottom:1px dashed var(--line); font-size:14px}
+.subst{display:grid; grid-template-columns:200px 18px minmax(0,1fr) 140px; gap:6px 12px; align-items:center; padding:9px 0; border-bottom:1px dashed var(--line); font-size:14px}
 .subst:last-child{border-bottom:none}
 .subst .lhs{font-size:15px}
 .subst .lhs .m{white-space:normal}
 .subst .eqs{color:var(--muted); text-align:center; font-family:"Times New Roman",serif; font-size:17px}
 .subst .rhs .toks{margin:0}
-.subst .res{font:700 13.5px var(--mono); color:var(--navy); text-align:right; white-space:nowrap}
+.subst .res{font:700 13px var(--mono); color:var(--navy); text-align:right; white-space:nowrap; padding:3px 8px; background:var(--sand); border-radius:6px; justify-self:end}
+.subst .res:empty{display:none}
+.subst .rhs{line-height:1.6}
 .ok{color:var(--good); font-weight:700} .no{color:var(--bad); font-weight:700}
 .exw .cols{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:16px; align-items:center}
 .exw .calc{font-size:14px; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px 12px; line-height:1.8}
@@ -437,7 +439,7 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 
   <article class="ov-q">
     <div class="ov-label"><span class="zh">02 · 前人採用什麼方法？</span><span class="en">02 · Prior Approaches</span></div>
-    <h4><span class="zh">既有方法各有一項代價：須重新訓練模型、須增加參數，或切分規則固定不變。</span><span class="en">Each prior approach pays one cost: retraining the model, adding parameters, or keeping a fixed segmentation.</span></h4>
+    <h4><span class="zh">既有方法各有一項代價：序列變長、嵌入矩陣變大，或切分規則固定不變。</span><span class="en">Each prior approach pays one cost: longer sequences, a larger embedding matrix, or a fixed segmentation.</span></h4>
     <div class="qviz">
       <div class="qlb"><span class="zh">既有方法的代價與本論文的差異</span><span class="en">What each approach costs</span></div>
       <table class="qtab">
@@ -447,23 +449,23 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
         </tr>
         <tr>
           <td><span class="zh">字元／位元組級模型</span><span class="en">Character / byte level</span></td>
-          <td style="text-align:left"><span class="n">✗</span> <span class="zh">序列變得更長，且須從頭預訓練模型</span><span class="en">Longer sequences; the model must be pretrained from scratch</span></td>
+          <td style="text-align:left"><span class="n">✗</span> <span class="zh">序列變長，處理速度下降</span><span class="en">Longer sequences and slower processing</span></td>
         </tr>
         <tr>
           <td><span class="zh">靜態詞表擴充</span><span class="en">Vocabulary expansion</span></td>
-          <td style="text-align:left"><span class="n">✗</span> <span class="zh">嵌入層變大（最高佔模型參數 93%），新詞的嵌入須另行訓練</span><span class="en">Larger embedding layer (up to 93% of parameters); new embeddings need training</span></td>
+          <td style="text-align:left"><span class="n">✗</span> <span class="zh">嵌入矩陣變大（最高佔模型參數 93%），新詞的嵌入須另行訓練</span><span class="en">Larger embedding matrix (up to 93% of model parameters); new embeddings need further training</span></td>
         </tr>
         <tr>
           <td><span class="zh">零樣本分詞器遷移（ZeTT）</span><span class="en">Zero-shot tokenizer transfer (ZeTT)</span></td>
-          <td style="text-align:left"><span class="n">✗</span> <span class="zh">只能換成另一套固定詞表，切分不隨輸入改變</span><span class="en">Switches to another fixed vocabulary; segmentation does not follow the input</span></td>
+          <td style="text-align:left"><span class="n">✗</span> <span class="zh">只能換成另一套固定的分詞器，切分不隨輸入改變</span><span class="en">Transfers to another fixed tokenizer; segmentation does not follow the input</span></td>
         </tr>
         <tr class="ours">
           <td><span class="zh">批次內動態合併（本論文）</span><span class="en">In-batch dynamic merging (this paper)</span></td>
-          <td style="text-align:left"><span class="y">✓</span> <span class="zh">不重新訓練模型、參數量不變，切分隨每批輸入調整</span><span class="en">No retraining, same parameter count, segmentation adapts to each batch</span></td>
+          <td style="text-align:left"><span class="y">✓</span> <span class="zh">語言模型主體不重新訓練、嵌入矩陣不擴增，切分隨每批輸入調整</span><span class="en">LM backbone not retrained, no embedding growth, segmentation adapts to each batch</span></td>
         </tr>
       </table>
     </div>
-    <p><span class="zh"><mark class="talk-key">既有方法無法同時做到：不重新訓練模型、不增加參數，且依每批輸入調整切分。</mark></span><span class="en"><mark class="talk-key">No prior method avoids retraining, keeps the parameter count, and adapts segmentation to each input batch at the same time.</mark></span></p>
+    <p><span class="zh"><mark class="talk-key">既有方法無法同時做到：序列縮短、嵌入矩陣不擴增，且依每批輸入調整切分。</mark></span><span class="en"><mark class="talk-key">No prior method shortens sequences, avoids embedding growth, and adapts segmentation to each input batch at the same time.</mark></span></p>
   </article>
 
   <article class="ov-q">
