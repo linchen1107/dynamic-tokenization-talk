@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic Tokenization — 技術導讀 | Technical Guide</title>
+<style>
+:root{
+  --bg:#faf8f4; --panel:#fffdf9; --sand:#f3ede3; --sand-hover:#efe6d8; --sand-on:#e8dcc9;
+  --line:#e2d6c3; --line-strong:#cdbca3;
+  --ink:#2b2622; --ink2:#4a4038; --muted:#7d6b58;
+  --navy:#1a2744; --blue:#2563eb; --accent:#b4532a; --gold:#b7791f; --espresso:#2a211c;
+  --row:#f6f1e8; --soft:#f6efe3;
+  /* data colours */
+  --s-base:#9aa5b1; --s1:#257de0; --s2:#b4532a; --s3:#2f855a;
+  --good:#2f855a; --bad:#c0392b; --warn:#b7791f; --warn-bg:#fbf0dc;
+  /* Figure-1 colour legend, reused in every diagram */
+  --c-model:#fff1c2; --c-model-b:#e2c25a;
+  --c-tok:#d9f0dc;   --c-tok-b:#6fb27a;
+  --c-out:#f9d9df;   --c-out-b:#d98a99;
+  --c-hn:#dbe8fb;    --c-hn-b:#6d9be0;
+  --sans:"Noto Sans TC","IBM Plex Sans","Microsoft JhengHei","Segoe UI",system-ui,sans-serif;
+  --serif:"Lora","Noto Serif TC",Georgia,serif;
+  --mono:ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:24px; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+body{margin:0; color:var(--ink); background:var(--bg); font-family:var(--sans); font-size:16px; line-height:1.75}
+body.lang-zh .en{display:none !important}
+body.lang-en .zh{display:none !important}
+
+/* ---------- fixed progress bar & back-to-top ---------- */
+#pr-progress{position:fixed; top:0; left:0; height:3px; width:0%; background:linear-gradient(90deg,var(--accent),var(--gold)); z-index:60; transition:width .08s linear}
+#pr-top{position:fixed; right:22px; bottom:22px; z-index:45; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--accent); font:700 18px/1 var(--sans); cursor:pointer; box-shadow:0 3px 10px rgba(43,38,34,.12); opacity:0; pointer-events:none; transition:opacity .18s, transform .18s}
+#pr-top.on{opacity:1; pointer-events:auto}
+#pr-top:hover{transform:translateY(-2px); background:var(--sand)}
+
+/* ---------- two-column sticky sidebar layout (talk.html) ---------- */
+.layout{display:grid; grid-template-columns:240px minmax(0,1fr); align-items:start}
+#toc{position:sticky; top:0; height:100dvh; overflow-y:auto; padding:22px 14px 40px; border-right:1px solid var(--line); background:var(--sand); font-size:13.5px}
+.toc-brand{font-family:var(--serif); font-weight:700; font-size:16px; color:var(--navy); padding:2px 6px 10px; border-bottom:1px solid var(--line); margin-bottom:10px; line-height:1.3}
+.lang-btn{display:flex; border:1px solid var(--line-strong); border-radius:999px; overflow:hidden; margin:0 4px 14px; background:var(--panel)}
+.lang-btn button{all:unset; flex:1; text-align:center; cursor:pointer; padding:5px 10px; font-size:12.5px; color:var(--ink2); transition:background .15s,color .15s}
+.lang-btn button[aria-pressed="true"]{background:var(--accent); color:#fff; font-weight:700}
+.lang-btn button:focus-visible{outline:2px solid var(--navy); outline-offset:-2px}
+#toc .toc-links{display:flex; flex-direction:column; gap:2px}
+#toc a{display:flex; align-items:center; gap:8px; color:var(--ink2); text-decoration:none; padding:6px 9px; border-radius:6px; line-height:1.35; transition:background .12s,color .12s}
+#toc a:hover{background:var(--sand-hover); color:var(--ink)}
+#toc a.on{background:var(--sand-on); color:var(--ink); font-weight:700}
+#toc a .tno{font:700 11.5px var(--mono); color:var(--accent); min-width:22px}
+#toc a.sub{padding-left:26px; font-size:12.5px; color:var(--muted)}
+#toc a.sub.on{color:var(--ink)}
+.toc-sep{margin:12px 6px 6px; padding-top:10px; border-top:1px dashed var(--line-strong); font:700 11px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+
+/* ---------- main canvas ---------- */
+main{width:100%; max-width:1180px; margin-inline:auto; padding:36px clamp(22px,3.2vw,50px) 96px}
+.opening-header{padding:4px 0 22px; border-bottom:1px solid var(--line); margin-bottom:18px}
+.opening-header h1{margin:0; font-family:var(--serif); font-weight:700; font-size:clamp(26px,2.7vw,34px); line-height:1.25; color:var(--navy); letter-spacing:-.01em}
+.opening-header .sub{margin-top:8px; font-size:17px; color:var(--ink2); line-height:1.55}
+.opening-header .meta{margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.opening-header .pill{background:var(--sand); border:1px solid var(--line); border-radius:999px; padding:2px 11px; color:var(--ink2); font-size:12.5px}
+
+section{background:transparent; padding:8px 0 18px; margin:0 0 28px; border:none; box-shadow:none}
+section + section{margin-top:52px}
+h2{font-family:var(--serif); font-size:25px; color:var(--navy); margin:0 0 12px; padding-bottom:12px; border-bottom:1px solid var(--line-strong); line-height:1.3; display:flex; align-items:center; gap:13px}
+h2 .no{font-family:var(--sans); font-size:16px; font-weight:700; color:#faf8f4; background:var(--navy); border-radius:50%; width:38px; height:38px; display:inline-flex; align-items:center; justify-content:center; flex:none}
+.chapter-lead,.lede{font-family:var(--serif); font-size:18px; line-height:1.65; color:#5a4636; border-left:4px solid var(--accent); padding:6px 0 6px 16px; margin:0 0 22px; background:transparent; border-bottom:none}
+mark.talk-key{background:linear-gradient(180deg,transparent 52%,#f6d36b 52%); padding:0 .12em; border-radius:2px; color:inherit}
+h3{font-size:18.5px; color:var(--navy); margin:30px 0 10px; padding-left:11px; border-left:3.5px solid var(--accent); line-height:1.35}
+p{margin:6px 0 10px}
+ul,ol{margin:4px 0 12px; padding-left:22px}
+li{margin:4px 0}
+ul li::marker{color:var(--accent)}
+.m{font-family:"Times New Roman","Noto Serif TC",serif; font-style:italic; white-space:nowrap}
+.m sub,.m sup{font-style:normal; font-size:72%}
+b,strong{font-weight:700}
+.hl{background:linear-gradient(transparent 56%,#f6d36b 56%)}
+.small{font-size:13px; color:var(--muted)}
+code{font-family:var(--mono); font-size:.9em; background:var(--sand); color:var(--ink); padding:1px 5px; border-radius:4px}
+
+/* ---------- editorial 4-quadrant overview (talk.html) ---------- */
+.paper-overview{display:grid; grid-template-columns:1fr 1fr; gap:10px 30px; margin:4px 0 26px}
+.ov-q{padding:14px 0 12px; border-top:1.5px solid var(--line-strong); display:flex; flex-direction:column; gap:10px}
+.ov-label{font-size:12.5px; font-weight:700; color:var(--accent); letter-spacing:.04em; text-transform:uppercase}
+.ov-q h4{margin:0; font-size:19px; line-height:1.35; color:var(--navy); font-weight:700}
+.ov-kpi{font-family:var(--mono); font-size:26px; font-weight:700; color:var(--gold); line-height:1.2}
+.ov-q p{margin:0; font-size:14.5px; color:var(--ink2); line-height:1.65}
+.qviz{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:11px 13px; display:flex; flex-direction:column; gap:7px}
+.qviz .qlb{font-size:11.5px; font-weight:700; color:var(--muted); letter-spacing:.02em}
+.qtok-row{display:grid; grid-template-columns:76px 1fr auto; gap:8px; align-items:center; font-size:12.5px}
+.qtok-row .lang{font-weight:700; color:var(--navy)}
+.qtok-row .cnt{font:700 12.5px var(--mono); color:var(--navy); white-space:nowrap}
+.qtok-row .cnt.bad{color:var(--bad)}
+.qviz .tk{font-size:12px; padding:2px 5px}
+.qcmp{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 9px; border-radius:6px; background:var(--bg); border:1px solid var(--line); font-size:13px}
+.qcmp b{color:var(--navy)}
+.qtag{font-size:11.5px; font-weight:700; padding:2px 9px; border-radius:999px; white-space:nowrap}
+.qtag.bad{background:#fbe9e6; color:var(--bad)}
+.qtag.warn{background:var(--warn-bg); color:var(--warn)}
+.qflow{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12.5px}
+.qstep{background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; display:inline-flex; flex-direction:column; gap:2px}
+.qstep.tok{background:var(--c-tok); border-color:var(--c-tok-b)}
+.qstep.hn{background:var(--c-hn); border-color:var(--c-hn-b)}
+.qstep.lm{background:var(--c-model); border-color:var(--c-model-b)}
+.qstep small{font-size:11px; color:var(--ink2); font-weight:700}
+.qarr{color:var(--accent); font-weight:700}
+.qstats{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.qtab{margin:2px 0 0; font-size:12.5px}
+.qtab th{background:var(--navy); color:#faf8f4; padding:5px 7px; font-size:11.5px; text-align:center}
+.qtab th:first-child{text-align:left}
+.qtab td{padding:5px 7px; text-align:center}
+.qtab td:first-child{text-align:left; font-weight:700; color:var(--navy)}
+.qstat{background:var(--bg); border:1px solid var(--line); border-top:3px solid var(--good); border-radius:6px; padding:7px 10px}
+.qstat.alt{border-top-color:var(--accent)}
+.qstat .n{font:700 17px var(--mono); color:var(--navy); line-height:1.2}
+.qstat .d{font-size:12px; color:var(--ink2); margin-top:2px}
+
+/* ---------- generic grid / panel ---------- */
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start}
+.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; align-items:start}
+.panel{border:1px solid var(--line); border-radius:10px; padding:16px 18px; background:var(--panel)}
+.panel > .ttl{font-weight:700; color:var(--navy); margin-bottom:8px; font-size:15px}
+.note{font-size:14px; color:var(--ink2)}
+.note ul{margin:4px 0 0}
+
+/* ---------- tables ---------- */
+table{width:100%; border-collapse:collapse; margin:8px 0 14px; font-size:14px; background:var(--panel)}
+th{background:var(--navy); color:#faf8f4; text-align:left; padding:8px 11px; font-weight:700}
+td{padding:7px 11px; border-bottom:1px solid var(--line); vertical-align:top}
+tr:nth-child(even) td{background:var(--row)}
+td.k{font-weight:700; color:var(--navy)}
+td.c, th.c{text-align:center}
+.y{color:var(--good); font-weight:700} .n{color:var(--bad); font-weight:700} .p{color:var(--warn); font-weight:700}
+tr.ours td{background:#f8ece2 !important; font-weight:700}
+
+/* ---------- boxes ---------- */
+.box{background:var(--soft); border-left:5px solid var(--navy); padding:13px 18px; margin:14px 0; border-radius:0 8px 8px 0}
+.box .t{font-weight:700; color:var(--navy); margin-bottom:3px}
+.box.warn{background:var(--warn-bg); border-left-color:var(--warn)} .box.warn .t{color:var(--warn)}
+.box.key{background:var(--espresso); color:#f6efe6; border-left-color:#e8956a} .box.key .t{color:#f0b27a}
+.say{background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:0 8px 8px 0; padding:11px 16px; margin:14px 0; color:var(--ink2); font-size:14.5px; line-height:1.65; font-style:normal}
+.role .say{padding:8px 11px; margin:6px 0 0; font-size:13px; background:var(--bg)}
+
+/* ---------- dark espresso core formula cards (.keyeq, talk.html) ---------- */
+.keyeq{background:var(--espresso); color:#f6efe6; border:1px solid #4a3d33; border-left:4px solid #e8956a; border-radius:10px; padding:20px 24px; margin:18px 0; box-shadow:0 4px 16px rgba(42,33,28,.12)}
+.keyeq-head{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px}
+.keyeq-head .tag-k{font:700 13px var(--mono); color:#f0b27a; letter-spacing:.03em; text-transform:uppercase}
+.keyeq-head .src-k{font:12px var(--mono); color:#bba98f}
+.keyeq .plain{font-size:15.5px; line-height:1.75; color:#f6efe6; margin:0 0 12px}
+.keyeq .w-a{color:#67e8f9; border-bottom:1.5px dashed #67e8f9; padding-bottom:1px; font-weight:700}
+.keyeq .w-b{color:#fbbf24; border-bottom:1.5px dashed #fbbf24; padding-bottom:1px; font-weight:700}
+.keyeq .w-c{color:#c4b5fd; border-bottom:1.5px dashed #c4b5fd; padding-bottom:1px; font-weight:700}
+.keyeq .w-d{color:#86efac; border-bottom:1.5px dashed #86efac; padding-bottom:1px; font-weight:700}
+.keyeq .tex-dark{text-align:center; font-size:23px; padding:12px 14px; background:rgba(0,0,0,.22); border-radius:8px; margin:8px 0 12px; font-family:"Times New Roman","Noto Serif TC",serif; font-style:italic}
+.keyeq .tex-dark sub{font-style:normal; font-size:70%}
+.keyeq .ex-line{font-size:13.5px; color:#e5d8c8; background:rgba(255,255,255,.05); border-radius:6px; padding:8px 12px; margin:6px 0}
+.keyeq .live{margin-top:14px; padding-top:14px; border-top:1px dashed #5a4a3e}
+.keyeq .live-ctrl{display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:10px; font-size:13.5px}
+.keyeq .live-ctrl input[type="range"]{accent-color:#fbbf24; cursor:pointer; width:170px}
+.keyeq .live-out{font-family:var(--mono); font-size:13.5px; color:#fbbf24; font-weight:700}
+.keyeq .seg-btns{display:flex; flex-wrap:wrap; gap:8px}
+.keyeq .seg-btn{all:unset; cursor:pointer; padding:4px 12px; border-radius:999px; font:700 13px var(--mono); background:rgba(255,255,255,.09); color:#e5d8c8; border:1px solid #5a4a3e; transition:background .15s,color .15s}
+.keyeq .seg-btn[aria-pressed="true"]{background:#e8956a; color:#2a211c; border-color:#e8956a}
+.keyeq .tk{background:#3b3029; border-color:#6b584b; color:#f6efe6}
+.keyeq .tk.new{background:#1d4e46; border-color:#86efac; color:#86efac}
+.keyeq .tk.hot{background:#523718; border-color:#fbbf24; color:#fbbf24}
+.keyeq .live-note{margin-top:8px; font-size:13px; color:#d7c6b3}
+.keyeq code,.box.key code{background:rgba(255,255,255,.12); color:#fde68a; border:1px solid rgba(255,255,255,.18); padding:1px 6px}
+
+/* ---------- backup divider (talk.html) ---------- */
+.backup-divider{margin:64px 0 28px; padding:20px 24px; border:2px dashed var(--line-strong); border-radius:10px; background:var(--soft)}
+.backup-divider .b-tag{font:700 11.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--accent)}
+.backup-divider h2{border-bottom:none; margin:4px 0 4px; padding-bottom:0; font-size:22px}
+.backup-divider p{margin:0; font-size:14.5px; color:var(--ink2)}
+
+/* ---------- figures ---------- */
+figure{margin:12px 0 16px; border:1px solid var(--line); background:var(--panel); padding:14px 14px 10px; border-radius:10px}
+figure img{display:block; margin:0 auto; max-width:100%; height:auto; cursor:zoom-in; border-radius:4px; transition:box-shadow .15s ease}
+figure img:hover{box-shadow:0 4px 14px rgba(43,38,34,.14)}
+figcaption{font-size:13px; color:var(--muted); margin-top:8px; text-align:center}
+.fig-row{display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:22px; align-items:start}
+details.paperfig{margin:10px 0 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel)}
+details.paperfig > summary{cursor:pointer; padding:9px 15px; color:var(--accent); font-size:14px; font-weight:700}
+details.paperfig > figure{margin:0 12px 12px}
+
+/* ---------- lightbox ---------- */
+#img-lightbox{position:fixed; inset:0; z-index:100; background:rgba(26,22,19,.88); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; padding:24px}
+#img-lightbox.open{display:flex}
+#img-lightbox .lb-card{position:relative; max-width:94vw; max-height:92vh; background:var(--panel); padding:14px; border-radius:12px; box-shadow:0 20px 50px rgba(0,0,0,.45); display:flex; flex-direction:column; align-items:center}
+#img-lightbox img{max-width:90vw; max-height:80vh; width:auto; height:auto; display:block; border-radius:4px}
+#img-lightbox .lb-cap{margin-top:10px; font-size:13.5px; color:var(--ink2); text-align:center; max-width:85vw}
+#img-lightbox .lb-close{position:absolute; top:-12px; right:-12px; width:32px; height:32px; border-radius:50%; border:none; background:var(--navy); color:#fff; font-size:18px; line-height:1; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.3)}
+
+/* ---------- KPI tiles ---------- */
+.kpi-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin:14px 0 18px}
+.kpi{background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--s1); padding:14px 16px; border-radius:8px}
+.kpi .num{font-size:26px; font-weight:700; color:var(--navy); font-family:var(--mono); line-height:1.15}
+.kpi .lbl{font-size:13.5px; color:var(--ink2); margin-top:5px}
+.kpi.alt{border-top-color:var(--accent)}
+
+/* ---------- flow diagram (colours follow Figure 1 legend) ---------- */
+.flow{display:flex; align-items:stretch; gap:0; margin:12px 0 14px; flex-wrap:wrap; row-gap:12px}
+.flow .node{flex:1 1 0; min-width:110px; border:2px solid var(--line); border-radius:8px; padding:9px 10px; text-align:center; font-size:13.5px; line-height:1.4; background:var(--panel); display:flex; flex-direction:column; justify-content:center}
+.flow .node b{display:block; font-size:14.5px; color:var(--ink)}
+.flow .node .s{color:var(--ink2); font-size:12.5px; margin-top:2px}
+.flow .node .badge{margin:4px auto 0}
+.flow .arr{flex:0 0 26px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:20px}
+.flow .arr::before{content:"➜"}
+.c-model{background:var(--c-model) !important; border-color:var(--c-model-b) !important}
+.c-tok{background:var(--c-tok) !important; border-color:var(--c-tok-b) !important}
+.c-out{background:var(--c-out) !important; border-color:var(--c-out-b) !important}
+.c-hn{background:var(--c-hn) !important; border-color:var(--c-hn-b) !important}
+.legend-row{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--ink2); margin:-4px 0 10px}
+.legend-row i{display:inline-block; width:12px; height:12px; border-radius:3px; border:1.5px solid; vertical-align:-1px; margin-right:5px}
+.step-no{display:inline-block; width:20px; height:20px; line-height:20px; border-radius:50%; background:var(--navy); color:#fff; font-size:12px; font-weight:700; text-align:center; margin-bottom:3px; align-self:center}
+
+/* ---------- badges ---------- */
+.badge{display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 9px; white-space:nowrap}
+.badge.frozen{background:#e3ecf7; color:#1f4f8a}
+.badge.train{background:#f8ece2; color:#b4532a}
+.badge.none{background:#e7f3ea; color:#2f855a}
+.tag{display:inline-block; font-size:12px; font-weight:700; color:#fff; background:var(--s1); border-radius:3px; padding:0 6px; vertical-align:1px}
+.tag.red{background:var(--bad)}
+
+/* ---------- cards ---------- */
+.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin:10px 0 14px}
+.card{border:1px solid var(--line); border-top:4px solid var(--s1); border-radius:8px; padding:12px 14px; background:var(--panel)}
+.card .ic{font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); background:var(--soft); display:inline-block; padding:2px 8px; border-radius:4px; line-height:1.4}
+.img-fallback{display:flex; align-items:center; justify-content:center; padding:18px 16px; border:1px dashed var(--line); border-radius:6px; background:var(--row); color:var(--muted); font-size:13px; text-align:center}
+.card .h{font-weight:700; color:var(--navy); margin:6px 0 3px; font-size:15px}
+.card p,.card div.d{margin:0; font-size:13.5px; color:var(--ink2)}
+.card.bad{border-top-color:var(--bad)} .card.good{border-top-color:var(--good)} .card.warn{border-top-color:var(--gold)}
+
+/* ---------- before / after ---------- */
+.vs{display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:center; margin:10px 0 14px}
+.vs .side{border:1px solid var(--line); border-radius:8px; padding:12px 14px; background:var(--panel)}
+.vs .side .ttl{font-weight:700; margin-bottom:6px}
+.vs .side.before .ttl{color:var(--muted)} .vs .side.after{border-color:var(--s1); background:#f5f9ff} .vs .side.after .ttl{color:var(--s1)}
+.vs .mid{font-size:26px; color:var(--accent)}
+
+/* ---------- token chips ---------- */
+.toks{display:flex; flex-wrap:wrap; gap:7px 10px; align-items:center; margin:4px 0}
+.toks .w{display:inline-flex; gap:2px}
+.tk{display:inline-block; font:13.5px/1.2 var(--mono),"Noto Sans TC"; padding:4px 6px; border-radius:4px; background:var(--sand); border:1px solid var(--line-strong); color:var(--ink)}
+.tk.new{background:#d7e8fc; border-color:#6d9be0; color:#0e3d7e; font-weight:700}
+.tk.hot{background:#fbe4d6; border-color:#b4532a; color:#7c2d12; font-weight:700}
+.tk.ghost{background:transparent; border-style:dashed; color:var(--muted)}
+.tok-line{display:grid; grid-template-columns:112px 1fr 64px; gap:10px; align-items:center; padding:7px 0; border-bottom:1px dashed var(--line)}
+.tok-line:last-child{border-bottom:none}
+.tok-line .lab{font-size:13px; color:var(--ink2); font-weight:700}
+.tok-line .cnt{font:700 15px var(--mono); color:var(--navy); text-align:right}
+
+/* ---------- equations (Backup Appendix cards) ---------- */
+.eq-cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin:10px 0 14px}
+.eq-card{border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--panel)}
+pre.code{background:var(--espresso); color:#f6efe6; padding:14px 18px; border-radius:8px; overflow-x:auto; font:13px/1.6 var(--mono); margin:8px 0; border-left:4px solid #e8956a}
+pre.code .cm{color:#bba98f}
+
+/* ---------- charts ---------- */
+.chart{width:100%; margin:4px 0}
+.chart svg{display:block; width:100%; height:auto; overflow:visible}
+.chart text{font-family:var(--sans); fill:var(--ink2)}
+.chart .val{font-family:var(--mono); font-weight:700; fill:var(--ink)}
+.chart .ax{stroke:#b9aa96; stroke-width:1}
+.chart .grid{stroke:#ebe3d6; stroke-width:1}
+.chart .mark{cursor:default}
+.chart .mark:hover{opacity:.82}
+.chart-legend{display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--ink2); margin:0 0 4px}
+.chart-legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+.chart-legend i.dot{border-radius:50%}
+#viz-tip{position:fixed; pointer-events:none; z-index:50; background:var(--espresso); color:#f6efe6; font-size:12.5px; padding:6px 10px; border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,.3); opacity:0; transition:opacity .08s; max-width:260px; line-height:1.45}
+#viz-tip.on{opacity:1}
+
+/* ---------- Q&A ---------- */
+details.qa{border:1px solid var(--line); border-radius:8px; margin:8px 0; background:var(--panel)}
+details.qa > summary{cursor:pointer; padding:10px 15px; font-weight:700; color:var(--navy)}
+details.qa[open] > summary{border-bottom:1px solid var(--line); background:var(--row)}
+details.qa > div{padding:10px 16px 12px; font-size:14px}
+
+/* ---------- equation anatomy (Backup Appendix) ---------- */
+.eqx{border:1px solid var(--line); border-radius:10px; margin:16px 0 18px; overflow:hidden; background:var(--panel)}
+.eqx > .hd{display:flex; align-items:center; gap:10px; padding:9px 16px; background:var(--soft); border-bottom:1px solid var(--line); flex-wrap:wrap}
+.eqx > .hd .n{font:700 13.5px var(--mono); color:#faf8f4; background:var(--navy); border-radius:6px; padding:2px 8px}
+.eqx > .hd .t{font-weight:700; color:var(--navy); font-size:15.5px}
+.eqx > .hd .where{margin-left:auto; font:12px var(--mono); color:var(--ink2); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:1px 10px}
+.eqx .formula{text-align:center; font-size:24px; padding:16px 12px 12px; line-height:1.9; background:var(--bg)}
+.eqx .formula .m{white-space:normal}
+.eqx .formula .cond{display:block; font-size:17px; color:var(--ink2)}
+.sy{display:inline-block; line-height:1.15; border-radius:4px; padding:2px 4px 5px; border-bottom:3px solid; font-style:italic; vertical-align:middle}
+.sy sub sub{font-size:80%; position:relative; top:.15em}
+.eqx .formula .m sub{line-height:0}
+.sy.c1{background:#e3eefc; border-color:#257de0} .sy.c2{background:#fbe4d6; border-color:#b4532a}
+.sy.c3{background:#d9f4ec; border-color:#2f855a} .sy.c4{background:#e9e4fb; border-color:#6a4ce2}
+.sy.c5{background:#fbe3ee; border-color:#e0679a}
+.eqx .body{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:16px; padding:6px 16px 14px}
+table.symtab{margin:6px 0 0; font-size:13.5px}
+table.symtab th{background:var(--sand); color:var(--navy); font-size:12.5px; padding:5px 8px}
+table.symtab td{padding:6px 8px; vertical-align:middle}
+table.symtab td:first-child{white-space:nowrap; text-align:center; font-size:16px}
+table.symtab tr:nth-child(even) td{background:var(--bg)}
+.wq{display:flex; flex-direction:column; gap:8px; margin-top:6px}
+.wq > div{border-left:4px solid; border-radius:0 6px 6px 0; padding:7px 11px; font-size:13.5px; background:var(--bg)}
+.wq .lb{font-weight:700; font-size:12.5px; display:block; margin-bottom:1px}
+.wq .why{border-color:var(--gold)} .wq .why .lb{color:var(--gold)}
+.wq .use{border-color:var(--good)} .wq .use .lb{color:var(--good)}
+.wq .ex{border-color:var(--s1)} .wq .ex .lb{color:var(--s1)}
+.wq .toks{margin-top:4px}
+.eq-pill{display:inline-block; font:700 11.5px var(--mono); background:var(--navy); color:#fff; border-radius:999px; padding:1px 8px; margin-top:4px}
+@media (max-width:860px){ .eqx .body{grid-template-columns:1fr} .eqx .formula{font-size:20px} }
+
+/* ---------- worked-example strip ---------- */
+.exw{margin:12px 0 16px; border:1.5px dashed var(--line-strong); background:var(--panel); border-radius:10px; padding:12px 16px 14px}
+.eqx .exw{margin:0 16px 16px; background:var(--bg)}
+.exw > .lb{font-weight:700; color:var(--accent); font-size:14.5px; margin-bottom:6px; display:flex; gap:8px; align-items:center}
+.exw > .lb .tag{background:var(--navy)}
+.subst{display:grid; grid-template-columns:minmax(150px,.9fr) 22px minmax(0,1.6fr) minmax(70px,auto); gap:6px 10px; align-items:center; padding:7px 0; border-bottom:1px dashed var(--line); font-size:14px}
+.subst:last-child{border-bottom:none}
+.subst .lhs{font-size:15px}
+.subst .lhs .m{white-space:normal}
+.subst .eqs{color:var(--muted); text-align:center; font-family:"Times New Roman",serif; font-size:17px}
+.subst .rhs .toks{margin:0}
+.subst .res{font:700 13.5px var(--mono); color:var(--navy); text-align:right; white-space:nowrap}
+.ok{color:var(--good); font-weight:700} .no{color:var(--bad); font-weight:700}
+.exw .cols{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:16px; align-items:center}
+.exw .calc{font-size:14px; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px 12px; line-height:1.8}
+.exw .calc .m{white-space:normal}
+.exw table{font-size:13.5px; margin:4px 0}
+.exw table th{background:var(--sand); color:var(--navy)}
+.vec{font-family:var(--mono); font-size:13px; background:var(--bg); border:1px solid var(--line-strong); border-radius:4px; padding:2px 7px; white-space:nowrap}
+@media (max-width:860px){ .subst{grid-template-columns:1fr; gap:2px} .subst .eqs{display:none} .subst .res{text-align:left} .exw .cols{grid-template-columns:1fr} }
+
+/* ---------- speaker tags ---------- */
+.who{display:inline-flex; align-items:center; gap:5px; font-size:12.5px; font-weight:700; border-radius:999px; padding:2px 10px 2px 4px; white-space:nowrap; vertical-align:middle; margin-left:auto}
+.who::before{content:""; width:16px; height:16px; border-radius:50%; background:currentColor; opacity:.9}
+.who.p1{background:#e3eefc; color:#1b64be} .who.p2{background:#e7f3ea; color:#2f855a} .who.p3{background:#f8ece2; color:#b4532a}
+h3 .who{margin-left:10px; font-size:11.5px}
+.roles{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:12px 0}
+.role{border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--panel)}
+.role .hd{padding:10px 14px; color:#fff; font-weight:700; font-size:16px; display:flex; justify-content:space-between; align-items:baseline}
+.role .hd .ord{font-size:12px; opacity:.85; font-weight:400}
+.role.p1 .hd{background:#1a2744} .role.p2 .hd{background:#2f855a} .role.p3 .hd{background:#b4532a}
+.role .bd{padding:10px 14px; font-size:13.5px}
+.role .bd ul{margin:4px 0 8px; padding-left:18px}
+.role .bd .lbl{font-size:12px; color:var(--muted); font-weight:700; margin-top:6px}
+.timeline{display:flex; height:30px; border-radius:6px; overflow:hidden; margin:8px 0 4px; font-size:12.5px; font-weight:700; color:#fff}
+.timeline > div{display:flex; align-items:center; justify-content:center; border-right:2px solid #fff; white-space:nowrap; overflow:hidden}
+
+footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--muted); font-size:12.5px; text-align:center; border-top:1px solid var(--line)}
+
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr}
+  #toc{position:static; height:auto; max-height:240px; border-right:none; border-bottom:1px solid var(--line)}
+  .grid2,.grid3,.fig-row,.paper-overview,.roles{grid-template-columns:1fr}
+  .vs{grid-template-columns:1fr} .vs .mid{transform:rotate(90deg); justify-self:center}
+  main{padding:18px 16px 48px}
+  .flow{flex-direction:column} .flow .arr{flex-basis:22px} .flow .arr::before{content:"⬇"}
+  .tok-line{grid-template-columns:1fr; gap:4px} .tok-line .cnt{text-align:left}
+}
+@media print{
+  @page{size:A4; margin:12mm 12mm 14mm}
+  body{background:#fff; font-size:10pt}
+  #toc,#pr-progress,#pr-top{display:none}
+  .layout{display:block}
+  main{padding:0; max-width:none}
+  section{break-before:page}
+  section:first-of-type{break-before:auto}
+  h2,h3{break-after:avoid}
+  table,figure,.box,.panel,.card,.ov-q,.keyeq,.vs,.flow,.kpi-grid,.eqx,.exw,.chart,.tok-line,details{break-inside:avoid}
+  details.paperfig > figure, details.qa > div{display:block}
+  figure img{max-height:100mm; width:auto}
+}
+</style>
+</head>
+<body class="lang-zh">
+<div id="pr-progress" aria-hidden="true"></div>
+<button type="button" id="pr-top" aria-label="Back to top">↑</button>
+
+<div class="layout">
+<nav id="toc" aria-label="Presentation Navigation">
+  <div class="toc-brand">Dynamic Tokenization</div>
+  <div class="lang-btn" role="group" aria-label="Language">
+    <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+  <div class="toc-links">
+    <a href="#overview"><span class="tno">0</span><span><span class="zh">四宮格總覽</span><span class="en">Overview</span></span></a>
+    <a href="#method"><span class="tno">1</span><span><span class="zh">核心方法</span><span class="en">Method</span></span></a>
+    <a href="#sec-1-1" class="sub"><span class="zh">1-1 架構與範例</span><span class="en">1-1 Fig. 1 Example</span></a>
+    <a href="#sec-1-2" class="sub"><span class="zh">1-2 核心公式 (2)(3)</span><span class="en">1-2 Core Eqs. (2)(3)</span></a>
+    <a href="#training"><span class="tno">2</span><span><span class="zh">訓練與推論</span><span class="en">Training</span></span></a>
+    <a href="#experiments"><span class="tno">3</span><span><span class="zh">實驗結果</span><span class="en">Experiments</span></span></a>
+    <a href="#generation"><span class="tno">4</span><span><span class="zh">自回歸生成</span><span class="en">Generation</span></span></a>
+    <a href="#conclusion"><span class="tno">5</span><span><span class="zh">結論與限制</span><span class="en">Conclusion</span></span></a>
+    <div class="toc-sep"><span class="zh">Backup &amp; 補充</span><span class="en">Backup</span></div>
+    <a href="#backup-eqs"><span class="tno">B-1</span><span><span class="zh">補充公式與演算法</span><span class="en">Backup Formulas &amp; Alg.</span></span></a>
+    <a href="#backup-exp"><span class="tno">B-2</span><span><span class="zh">完整圖表與比較</span><span class="en">Extended Figures &amp; Tables</span></span></a>
+    <a href="#qa"><span class="tno">B-3</span><span><span class="zh">預期問答與名詞</span><span class="en">Q&amp;A &amp; Glossary</span></span></a>
+  </div>
+</nav>
+
+<main>
+  <header class="opening-header">
+    <h1>Retrofitting Large Language Models with Dynamic Tokenization</h1>
+    <div class="sub"><span class="zh">無需重新預訓練：依輸入文本動態調整詞元邊界的高效語言模型改裝框架</span><span class="en">Technical Guide: Retrofitting Pretrained Language Models with Input-Adaptive Token Boundaries</span></div>
+    <div class="meta">
+      <span class="pill">Darius Feher, Ivan Vulić &amp; Benjamin Minixhofer</span>
+      <span class="pill">University of Cambridge</span>
+      <span class="pill">ACL 2025 (Long), pp. 29866–29883</span>
+      <span class="pill">XLM-R &amp; Mistral-7B</span>
+      <span class="pill"><span class="zh">報告分工：哲瑋（動機與架構）· 威辰（公式與訓練）· 淯蔚（結果與限制）</span><span class="en">Presenters: 哲瑋 (Motivation &amp; Arch.) · 威辰 (Formulations &amp; Training) · 淯蔚 (Results &amp; Limits)</span></span>
+    </div>
+  </header>
+
+<section id="overview">
+<h2><span class="no">0</span><span class="zh">核心摘要與研究動機（四宮格總覽）</span><span class="en">Executive Summary &amp; Motivation (Four-Quadrant Overview)</span><span class="who p1">哲瑋</span></h2>
+<p class="chapter-lead"><span class="zh">傳統語言模型在訓練後便固定切詞方式，導致非英語語料遭到嚴重過度切分；本論文在不重新訓練主模型的前提下，依每批輸入內容動態調整切詞邊界，並透過預測網路即時生成詞向量。</span><span class="en">Conventional language models lock their segmentation rules after pretraining, causing severe over-segmentation on non-English text. This work dynamically adjusts token boundaries per input batch and generates token embeddings on the fly without retraining the backbone model.</span></p>
+
+<div class="paper-overview">
+  <article class="ov-q">
+    <div class="ov-label"><span class="zh">01 · 要解決什麼問題？</span><span class="en">01 · Problem Addressed</span></div>
+    <h4><span class="zh">同一句話在不同語言被切出的片段數懸殊，導致非英語推論更慢、更貴。</span><span class="en">Non-English sentences fragment into far more pieces, raising cost and latency.</span></h4>
+    <div class="qviz">
+      <div class="qlb"><span class="zh">實例對比：相同語意句的原始切分長度（Table 1）</span><span class="en">Example: Token count for the same parallel sentence (Table 1)</span></div>
+      <div class="qtok-row">
+        <span class="lang"><span class="zh">英文</span><span class="en">English</span></span>
+        <span class="toks" style="margin:0"><span class="tk">A</span><span class="tk">sub</span><span class="tk">stantial</span><span class="tk">im</span><span class="tk">prove</span><span class="tk">ment</span><span class="tk ghost">…</span></span>
+        <span class="cnt">12</span>
+      </div>
+      <div class="qtok-row">
+        <span class="lang"><span class="zh">史瓦希利語</span><span class="en">Swahili</span></span>
+        <span class="toks" style="margin:0"><span class="tk hot">U</span><span class="tk hot">bor</span><span class="tk hot">esh</span><span class="tk hot">aj</span><span class="tk hot">i</span><span class="tk hot">mk</span><span class="tk hot">ub</span><span class="tk hot">wa</span><span class="tk ghost">…</span></span>
+        <span class="cnt bad">18 (+50%)</span>
+      </div>
+    </div>
+    <p><span class="zh">詞表在預訓練後便永久凍結，更新成本極高，且面對數字與拼字錯誤相當敏感。</span><span class="en">Frozen vocabularies resist post-training updates and remain fragile to numbers and typos.</span></p>
+  </article>
+
+  <article class="ov-q">
+    <div class="ov-label"><span class="zh">02 · 前人採用什麼方法？</span><span class="en">02 · Prior Approaches</span></div>
+    <h4><span class="zh">既有方法必須在「重訓模型」、「參數暴漲」與「靜態切法」之間取捨。</span><span class="en">Prior approaches trade off full retraining, massive parameter bloat, or static vocabularies.</span></h4>
+    <div class="qviz">
+      <div class="qlb"><span class="zh">既有方法與本論文比較表</span><span class="en">Prior Approaches vs. This Work</span></div>
+      <table class="qtab">
+        <tr>
+          <th><span class="zh">作法</span><span class="en">Method</span></th>
+          <th><span class="zh">免重訓模型</span><span class="en">No Retrain</span></th>
+          <th><span class="zh">參數不暴漲</span><span class="en">Fixed Size</span></th>
+          <th><span class="zh">依輸入調整</span><span class="en">Input-Adaptive</span></th>
+        </tr>
+        <tr>
+          <td><span class="zh">切到字元／位元組</span><span class="en">Character / Byte</span></td>
+          <td class="n">✗</td>
+          <td class="y">✓</td>
+          <td class="n">✗</td>
+        </tr>
+        <tr>
+          <td><span class="zh">固定擴詞／直接平均</span><span class="en">Expansion / Mean</span></td>
+          <td class="p">△</td>
+          <td class="n">✗ <span class="small">(+93%)</span></td>
+          <td class="n">✗</td>
+        </tr>
+        <tr>
+          <td><span class="zh">固定目標遷移網路</span><span class="en">Static Transfer</span></td>
+          <td class="y">✓</td>
+          <td class="p">△</td>
+          <td class="n">✗</td>
+        </tr>
+        <tr class="ours">
+          <td><span class="zh">批次動態合併（本篇）</span><span class="en">Dynamic Merging (Ours)</span></td>
+          <td class="y">✓</td>
+          <td class="y">✓</td>
+          <td class="y">✓</td>
+        </tr>
+      </table>
+    </div>
+    <p><span class="zh"><mark class="talk-key">尚無方案能同時免除重訓、維持參數量不變，並依每批輸入動態調整切分。</mark></span><span class="en"><mark class="talk-key">No prior method combines zero retraining, fixed model size, and input-adaptive merging.</mark></span></p>
+  </article>
+
+  <article class="ov-q">
+    <div class="ov-label"><span class="zh">03 · 本論文採用什麼方法？</span><span class="en">03 · Proposed Method</span></div>
+    <h4><span class="zh">保留原語言模型不變，只替換「依輸入動態合併」與「即時生成詞向量」。</span><span class="en">Keep the backbone unchanged; swap in dynamic batch merging and on-the-fly vector generation.</span></h4>
+    <div class="qviz">
+      <div class="qlb"><span class="zh">實例流程：以單詞 "replayed" 為例</span><span class="en">Example flow on “replayed”</span></div>
+      <div class="qflow">
+        <div class="qstep tok"><small><span class="zh">① 原始碎詞</span><span class="en">① Fragments</span></small><span class="toks" style="margin:0"><span class="tk">re</span><span class="tk">play</span><span class="tk">ed</span></span></div>
+        <span class="qarr">→</span>
+        <div class="qstep tok"><small><span class="zh">② 批次合併</span><span class="en">② Merge</span></small><span class="toks" style="margin:0"><span class="tk new">replayed</span></span></div>
+        <span class="qarr">→</span>
+        <div class="qstep hn"><small><span class="zh">③ 即時算向量</span><span class="en">③ Predict vec</span></small><code>[0.21, -0.57, …]</code></div>
+        <span class="qarr">→</span>
+        <div class="qstep lm"><small><span class="zh">④ 原語言模型</span><span class="en">④ Backbone</span></small><span><span class="zh">權重不變</span><span class="en">unchanged</span></span></div>
+      </div>
+    </div>
+    <p><span class="zh"><mark class="talk-key">高頻相鄰片段在單詞邊界內自動合併，合併規則用完即釋放，無需預存龐大固定詞表。</mark></span><span class="en"><mark class="talk-key">Frequent within-word pairs merge per batch and are discarded afterward, avoiding a fixed expanded table.</mark></span></p>
+  </article>
+
+  <article class="ov-q">
+    <div class="ov-label"><span class="zh">04 · 實驗結果為何？</span><span class="en">04 · Key Results</span></div>
+    <div class="ov-kpi">−22.5% ~ −26.4% <span style="font-size:15px;font-weight:700;color:var(--navy)"><span class="zh">多語言輸入長度縮減</span><span class="en">multilingual length cut</span></span></div>
+    <div class="qviz">
+      <div class="qlb"><span class="zh">實測效益圖表：輸入長度與主模型算力降幅</span><span class="en">Measured Gains: Sequence Length &amp; Compute Savings</span></div>
+      <div class="chart" data-spec='{"kind":"hbar","unit":"%","decimals":1,"max":36,"labelWidth":142,"rowHeight":24,"rows":[{"label":{"zh":"多語言分類・句子長度","en":"Classification · length"},"value":-22.5,"color":"s1"},{"label":{"zh":"多語言標註・句子長度","en":"Entity tagging · length"},"value":-26.4,"color":"s3"},{"label":{"zh":"法文問答・模型計算量","en":"French QA · compute"},"value":-32.6,"color":"s2","bold":true},{"label":{"zh":"長文生成・提示詞長度","en":"Generation · prompt"},"value":-13.6,"color":"base"}]}'></div>
+      <div class="legend-row" style="margin:6px 0 0; gap:12px; font-size:12px">
+        <span><b style="color:var(--navy)"><span class="zh">準確率降幅</span><span class="en">Accuracy drop</span></b> &lt; 2 pp</span>
+        <span><b style="color:var(--navy)"><span class="zh">額外網路算力</span><span class="en">Extra network</span></b> &lt; 3.1%</span>
+      </div>
+    </div>
+    <p><span class="zh">輸入事先已知時表現最穩健；逐字對話生成則須改採百萬詞表搭配快速檢索的折衷方案。</span><span class="en">Excels when full inputs are known upfront; open-ended generation uses a large-vocabulary retrieval fallback.</span></p>
+  </article>
+</div>
+
+<div class="fig-row" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); align-items:center">
+  <figure>
+    <div class="chart" data-spec='{"kind":"hbar","unit":"%","decimals":1,"max":35,"labelWidth":104,"rowHeight":21,"color":"s1","rows":[{"label":{"zh":"el 希臘文","en":"el Greek"},"value":-33.2},{"label":{"zh":"ar 阿拉伯文","en":"ar Arabic"},"value":-31.4},{"label":{"zh":"tr 土耳其文","en":"tr Turkish"},"value":-29.4},{"label":{"zh":"sw 史瓦希利語","en":"sw Swahili"},"value":-28.4},{"label":{"zh":"ru 俄文","en":"ru Russian"},"value":-28.2},{"label":{"zh":"bg 保加利亞文","en":"bg Bulgarian"},"value":-25.1},{"label":{"zh":"de 德文","en":"de German"},"value":-22.8},{"label":{"zh":"hi 印地文","en":"hi Hindi"},"value":-21.8},{"label":{"zh":"ur 烏爾都文","en":"ur Urdu"},"value":-17.5},{"label":{"zh":"es 西班牙文","en":"es Spanish"},"value":-17.3},{"label":{"zh":"fr 法文","en":"fr French"},"value":-17.3},{"label":{"zh":"en 英文","en":"en English"},"value":-14.7,"color":"s3","bold":true},{"label":{"zh":"vi 越南文","en":"vi Vietnamese"},"value":-5.9},{"label":{"zh":"平均","en":"Average"},"value":-22.5,"color":"s2","bold":true}]}'></div>
+    <figcaption><span class="zh">Table 2：詞級分詞的序列縮減率 ΔLength（XNLI，XLM-R）</span><span class="en">Table 2: Word-level ΔLength (XNLI, XLM-R)</span></figcaption>
+  </figure>
+  <div class="note"><ul>
+    <li><span class="zh">長條代表採用詞級合併時的最大序列長度縮減上限</span><span class="en">Bars denote maximum sequence-length reduction under word-level merging</span></li>
+    <li><span class="zh">希臘文與阿拉伯文縮減超過 30%，英文僅縮減 −14.7%</span><span class="en">Greek and Arabic achieve over 30% reduction versus −14.7% for English</span></li>
+    <li><span class="zh"><b>原始切分越細碎的語言，動態分詞帶來的壓縮效益越顯著</b>（詳見既有方法對照 <a href="#backup-exp">Backup B-2</a>）</span><span class="en"><b>More fragmented languages yield greater compression gains</b> (see prior-work matrix in <a href="#backup-exp">Backup B-2</a>)</span></li>
+  </ul></div>
+</div>
+
+</section>
+
+<section id="method">
+<h2><span class="no">1</span><span class="zh">核心方法：動態分詞與即時嵌入</span><span class="en">Core Methodology: Dynamic Tokenization &amp; Embeddings</span><span style="margin-left:auto;display:flex;gap:6px"><span class="who p1">哲瑋</span><span class="who p2">威辰</span></span></h2>
+<p class="lede"><span class="zh">雙階段運作流程：先在批次內合併相鄰子詞以取得動態切分，再透過超網路即時生成對應的詞元嵌入向量；語言模型骨幹權重全程維持不變。</span><span class="en">Two-stage mechanism: merge subwords within each batch to obtain an updated segmentation, then compute token embeddings via a hypernetwork with the LM backbone unchanged.</span></p>
+
+<!-- ============ 1.1 Architecture ============ -->
+<h3 id="sec-1-1"><span class="zh">1.1 整體架構與實例追蹤（Figure 1）</span><span class="en">1.1 System Architecture &amp; Worked Example (Figure 1)</span><span class="who p1">哲瑋</span></h3>
+<div class="fig-row">
+  <figure>
+    <img src="figs/fig1.png" alt="Figure 1: dynamic tokenization for encoder and decoder LMs">
+    <figcaption><span class="zh">Figure 1（論文 p.4）：資料流由下而上執行。</span><span class="en">Figure 1 (paper p.4): data flow proceeds bottom-up.</span></figcaption>
+  </figure>
+  <div>
+    <div class="small" style="margin:4px 0 6px"><span class="zh">執行順序（自步驟 1 由下而上對應左側架構圖）</span><span class="en">Execution sequence (step 1 at bottom → step 5 at top)</span></div>
+    <div class="flow" style="flex-direction:column-reverse; flex-wrap:nowrap; row-gap:0; margin-top:0">
+      <div class="node c-tok" style="flex:none; flex-direction:row; justify-content:flex-start; align-items:center; gap:10px; text-align:left"><span class="step-no" style="margin:0; flex:none">1</span><span><b><span class="zh">原始分詞器切分</span><span class="en">Original tokenizer → subwords</span></b><span class="s"><span class="m">T<sub>init</sub>(𝒟<sub>batch</sub>), m</span></span></span></div>
+      <div style="text-align:center; color:var(--muted); line-height:1.3">↑</div>
+      <div class="node c-tok" style="flex:none; flex-direction:row; justify-content:flex-start; align-items:center; gap:10px; text-align:left"><span class="step-no" style="margin:0; flex:none">2</span><span><b><span class="zh">批次內合併 m 次</span><span class="en">Perform m in-batch merges</span></b><span class="s"><span class="m">T<sub>new</sub>(𝒟<sub>batch</sub>), 𝒱<sub>new</sub></span></span></span></div>
+      <div style="text-align:center; color:var(--muted); line-height:1.3">↑</div>
+      <div class="node c-hn" style="flex:none; flex-direction:row; justify-content:flex-start; align-items:center; gap:10px; text-align:left"><span class="step-no" style="margin:0; flex:none">3</span><span><b><span class="zh">超網路預測嵌入向量</span><span class="en">Hypernetwork embeds new tokens</span></b><span class="s"><span class="m">E<sub>ϕ<sub>in</sub></sub></span> <span class="zh">（虛線：可選 <span class="m">E<sub>ϕ<sub>out</sub></sub></span>）</span><span class="en">(dashed: optional <span class="m">E<sub>ϕ<sub>out</sub></sub></span>)</span></span></span></div>
+      <div style="text-align:center; color:var(--muted); line-height:1.3">↑</div>
+      <div class="node c-model" style="flex:none; flex-direction:row; justify-content:flex-start; align-items:center; gap:10px; text-align:left"><span class="step-no" style="margin:0; flex:none">4</span><span><b><span class="zh">語言模型前向傳播</span><span class="en">LM forward pass (unchanged)</span></b><span class="s"><span class="zh">末層隱藏狀態</span><span class="en">final hidden state</span> <span class="m">h<sub>k</sub></span></span></span></div>
+      <div style="text-align:center; color:var(--muted); line-height:1.3">↑</div>
+      <div class="node c-out" style="flex:none; flex-direction:row; justify-content:flex-start; align-items:center; gap:10px; text-align:left"><span class="step-no" style="margin:0; flex:none">5</span><span><b><span class="zh">輸出 Logits／下一個詞元</span><span class="en">Task logits / next-token distribution</span></b><span class="s"><span class="tag">enc</span> <span class="zh">XNLI、UNER</span><span class="en">XNLI, UNER</span> · <span class="tag red">dec</span> <span class="m">p<sub>k</sub> = softmax(h<sub>k</sub>·E<sub>ϕ<sub>out</sub></sub><sup>T</sup>)</span></span></span></div>
+    </div>
+    <div class="legend-row" style="margin-top:6px">
+      <span><i style="background:var(--c-tok);border-color:var(--c-tok-b)"></i><span class="zh">分詞步驟</span><span class="en">tokenization</span></span>
+      <span><i style="background:var(--c-hn);border-color:var(--c-hn-b)"></i>Hypernetwork</span>
+      <span><i style="background:var(--c-model);border-color:var(--c-model-b)"></i><span class="zh">模型運算（凍結）</span><span class="en">model (unchanged)</span></span>
+      <span><i style="background:var(--c-out);border-color:var(--c-out-b)"></i><span class="zh">輸出端</span><span class="en">output</span></span>
+    </div>
+  </div>
+</div>
+<div class="exw" data-ex="Fig.1">
+  <div class="lb"><span class="zh">單一整合實例：將英文例句代入 Figure 1 五個步驟（設定 m = 2，不跨越詞界）</span><span class="en">Unified Worked Example: Tracing an English Sentence Through Figure 1 (m = 2, Within-Word)</span> <span class="tag"><span class="zh">實例</span><span class="en">example</span></span></div>
+  <div class="subst">
+    <div class="lhs"><b>0</b> <span class="zh">輸入批次</span><span class="en">Input</span> <span class="m">𝒟<sub>batch</sub></span></div>
+    <div class="eqs">=</div>
+    <div class="rhs"><code>"A substantial improvement fosters further improvements"</code>, <span class="m">m = 2</span></div>
+    <div class="res"><span class="zh">原句（6 詞）</span><span class="en">6 words</span></div>
+  </div>
+  <div class="subst">
+    <div class="lhs"><b>1</b> <span class="m">T<sub>init</sub>(𝒟<sub>batch</sub>)</span></div>
+    <div class="eqs">=</div>
+    <div class="rhs"><div class="toks"><span class="w"><span class="tk">A</span></span><span class="w"><span class="tk">sub</span><span class="tk">stantial</span></span><span class="w"><span class="tk hot">im</span><span class="tk hot">prove</span><span class="tk">ment</span></span><span class="w"><span class="tk">fosters</span></span><span class="w"><span class="tk">further</span></span><span class="w"><span class="tk hot">im</span><span class="tk hot">prove</span><span class="tk">ment</span><span class="tk">s</span></span></div></div>
+    <div class="res"><span class="zh">12 詞元</span><span class="en">12 tokens</span></div>
+  </div>
+  <div class="subst">
+    <div class="lhs"><b>2</b> <span class="m">T<sub>new</sub>(𝒟<sub>batch</sub>), 𝒱<sub>new</sub></span></div>
+    <div class="eqs">=</div>
+    <div class="rhs"><div class="toks"><span class="w"><span class="tk">A</span></span><span class="w"><span class="tk">sub</span><span class="tk">stantial</span></span><span class="w"><span class="tk new">improvement</span></span><span class="w"><span class="tk">fosters</span></span><span class="w"><span class="tk">further</span></span><span class="w"><span class="tk new">improvement</span><span class="tk">s</span></span></div><div class="small" style="margin-top:3px"><span class="zh">依序合併 ① <code>im+prove → improve</code>、② <code>improve+ment → improvement</code>；嚴禁跨越詞界</span><span class="en">merges ① <code>im+prove → improve</code>, ② <code>improve+ment → improvement</code>; no cross-word merges</span></div></div>
+    <div class="res"><span class="zh">8 詞元 (−33%)</span><span class="en">8 tokens (−33%)</span></div>
+  </div>
+  <div class="subst">
+    <div class="lhs"><b>3</b> <span class="m">E<sub>ϕ<sub>in</sub></sub>(T<sub>new</sub>)</span></div>
+    <div class="eqs">=</div>
+    <div class="rhs"><span class="zh">凍結超網路 <span class="m">H<sub>θ</sub></span> 即時將合併詞元 <span class="tk new">improvement</span> 轉為嵌入向量，與其餘詞元組成 <b>8 × d</b> 輸入矩陣</span><span class="en">Frozen <span class="m">H<sub>θ</sub></span> converts merged token <span class="tk new">improvement</span> into an embedding vector, forming an <b>8 × d</b> input matrix</span></div>
+    <div class="res"><span class="m">8 × d</span></div>
+  </div>
+  <div class="subst">
+    <div class="lhs"><b>4</b> <span class="zh">模型狀態</span><span class="en">LM state</span> <span class="m">h<sub>k</sub></span></div>
+    <div class="eqs">=</div>
+    <div class="rhs"><span class="zh">權重不變的語言模型骨幹僅需處理 <b>8</b> 個位置（原 12 個），直接縮減 Self-Attention 與 KV cache 長度</span><span class="en">Unchanged LM backbone processes <b>8</b> positions instead of 12, shrinking Self-Attention and KV cache</span></div>
+    <div class="res"><span class="m">h<sub>1..8</sub></span></div>
+  </div>
+  <div class="subst">
+    <div class="lhs"><b>5</b> <span class="zh">任務／下一詞</span><span class="en">Final output</span></div>
+    <div class="eqs">=</div>
+    <div class="rhs"><span class="tag">enc</span> <span class="zh">輸出 XNLI ／ UNER 標籤機率</span><span class="en">XNLI / UNER logits</span> · <span class="tag red">dec</span> <span class="zh">末狀態 <span class="m">h<sub>8</sub></span> 經 <span class="m">softmax(h<sub>8</sub>·E<sub>ϕ<sub>out</sub></sub><sup>⊤</sup>)</span> 輸出機率分佈</span><span class="en"><span class="m">h<sub>8</sub></span> computes next-token distribution via <span class="m">softmax</span></span></div>
+    <div class="res"><span class="zh">完成推論</span><span class="en">output</span></div>
+  </div>
+</div>
+
+<!-- ============ 1.2 Core Equations (talk.html dark .keyeq cards) ============ -->
+<h3 id="sec-1-2"><span class="zh">1.2 核心數學公式與關鍵元件（含互動推導）</span><span class="en">1.2 Core Mathematical Formulations &amp; Key Components (Interactive)</span><span class="who p2">威辰</span></h3>
+<p class="lede" style="border:none;padding-bottom:0"><span class="zh">主講流程聚焦於<b>兩條最核心公式</b>：<b>式 (2) 批次動態合併</b>與<b>式 (3) 超網路即時嵌入</b>。其餘輔助公式與 Algorithm 1 實作細節可於 <a href="#backup-eqs">Backup B-1</a> 查閱。</span><span class="en">Focuses exclusively on the <b>two foundational equations</b>: <b>Eq. (2) Dynamic Merging</b> and <b>Eq. (3) Hypernetwork Embedding Prediction</b>. Auxiliary formulas and Algorithm 1 reside in <a href="#backup-eqs">Backup B-1</a>.</span></p>
+
+<!-- where each equation sits in the pipeline -->
+<div class="flow">
+  <div class="node c-tok"><b><span class="zh">原始子詞序列</span><span class="en">Subword Sequence</span></b><span class="s"><span class="m">T<sub>init</sub>(𝒟)</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-tok"><b><span class="zh">執行 m 次合併</span><span class="en">Merge m Times</span></b><span class="s"><span class="m">T<sub>new</sub>(𝒟)</span></span><span class="eq-pill" style="align-self:center"><span class="zh">核心：式 (2)</span><span class="en">Core: Eq. (2)</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-hn"><b><span class="zh">預測嵌入向量</span><span class="en">Embed Tokens</span></b><span class="s"><span class="m">H<sub>θ</sub>(t)</span></span><span class="eq-pill" style="align-self:center"><span class="zh">核心：式 (3)</span><span class="en">Core: Eq. (3)</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-model"><b>LM</b><span class="s"><span class="zh">骨幹凍結</span><span class="en">unchanged</span> → <span class="m">h<sub>k</sub></span></span></div>
+  <div class="arr"></div>
+  <div class="node c-out"><b><span class="zh">輸出機率分佈</span><span class="en">Output Distribution</span></b><span class="s"><span class="m">softmax</span></span><span class="eq-pill" style="align-self:center; background:#7d6b58"><a href="#backup-eqs" style="color:#fff;text-decoration:none">B-1</a></span></div>
+</div>
+
+<!-- ===== DARK ESPRESSO CARD 1: Eq (2) ===== -->
+<div class="keyeq">
+  <div class="keyeq-head">
+    <span class="tag-k"><span class="zh">核心公式 (2) · 批次內動態合併</span><span class="en">Key Formula (2) · In-Batch Dynamic Merging</span></span>
+    <span class="src-k"><span class="zh">論文 §3.1 · Algorithm 1</span><span class="en">Paper §3.1 · Algorithm 1</span></span>
+  </div>
+  <p class="plain">
+    <span class="zh">透過<span class="w-a">更新規則 𝒰</span>，對<span class="w-b">原始子詞序列 T<sub>init</sub>(𝒟)</span> 反覆執行 <span class="w-c">m 次同詞內高頻相鄰合併</span>，產生<span class="w-d">壓縮後的動態序列 T<sub>new</sub>(𝒟)</span>，且總長度保證只減不增。</span>
+    <span class="en">Apply the <span class="w-a">update rule 𝒰</span> to the <span class="w-b">initial subword sequence T<sub>init</sub>(𝒟)</span> for <span class="w-c">m within-word merges</span> to produce the <span class="w-d">compressed sequence T<sub>new</sub>(𝒟)</span>, strictly bounded below original length.</span>
+  </p>
+  <div class="tex-dark">
+    <span class="w-a">𝒰</span> ( <span class="w-b">T<sub>init</sub>(𝒟)</span>, <span class="w-c">m</span> ) → <span class="w-d">T<sub>new</sub>(𝒟)</span> ,　<span class="w-d">|T<sub>new</sub>(𝒟)|</span> ≤ <span class="w-b">|T<sub>init</sub>(𝒟)|</span>
+  </div>
+  <div class="ex-line">
+    <span class="zh"><b>具體數值範例</b>（S1: <code>replayed replay</code> ‖ S2: <code>replayed plays</code>）：初始 <b>10</b> 個子詞 → 執行 <code>m = 3</code> 次合併後縮減至 <b>4</b> 個完整詞元（<code>m = 0</code> 為下界，<code>m<sub>max</sub></code> 為詞級上界）。</span>
+    <span class="en"><b>Numerical Example</b> (S1: <code>replayed replay</code> ‖ S2: <code>replayed plays</code>): starts at <b>10</b> subwords → <code>m = 3</code> merges compress it to <b>4</b> word-level tokens (bounded between <code>m = 0</code> and <code>m<sub>max</sub></code>).</span>
+  </div>
+  <div class="live">
+    <div class="live-ctrl">
+      <label for="eq2-slider"><b><span class="zh">拖動調整合併次數 m：</span><span class="en">Adjust merge count m:</span></b></label>
+      <input type="range" id="eq2-slider" min="0" max="3" step="1" value="2">
+      <span class="live-out" id="eq2-status"></span>
+    </div>
+    <div id="eq2-tokens" class="toks"></div>
+    <div id="eq2-note" class="live-note"></div>
+  </div>
+</div>
+
+<!-- ===== DARK ESPRESSO CARD 2: Eq (3) ===== -->
+<div class="keyeq">
+  <div class="keyeq-head">
+    <span class="tag-k"><span class="zh">核心公式 (3) · 超網路即時嵌入生成</span><span class="en">Key Formula (3) · On-the-Fly Embedding Prediction</span></span>
+    <span class="src-k"><span class="zh">論文 §3.1 · 權重凍結</span><span class="en">Paper §3.1 · Frozen Weights</span></span>
+  </div>
+  <p class="plain">
+    <span class="zh">對於合併序列 <span class="w-b">T<sub>new</sub>(𝒟<sub>batch</sub>)</span> 中的<span class="w-c">每一個詞元 t</span>，交由<span class="w-a">凍結超網路 H<sub>θ</sub></span> 各自獨立生成對應的<span class="w-d">連續詞向量 E<sub>ϕ<sub>new</sub></sub>(t)</span>，取代靜態查表直接送入語言模型。</span>
+    <span class="en">For <span class="w-c">every token t</span> in the merged batch <span class="w-b">T<sub>new</sub>(𝒟<sub>batch</sub>)</span>, the <span class="w-a">frozen hypernetwork H<sub>θ</sub></span> independently computes a <span class="w-d">continuous embedding E<sub>ϕ<sub>new</sub></sub>(t)</span> on the fly, replacing static lookup tables.</span>
+  </p>
+  <div class="tex-dark">
+    <span class="w-d">E<sub>ϕ<sub>new</sub></sub>(t)</span> = <span class="w-a">H<sub>θ</sub></span>( <span class="w-c">t</span> ) ,　∀ <span class="w-c">t</span> ∈ <span class="w-b">T<sub>new</sub>(𝒟<sub>batch</sub>)</span>
+  </div>
+  <div class="ex-line">
+    <span class="zh"><b>為何比平均法（FVT）好？</b>單純取子詞平均 <code>[E(re)+E(play)+E(ed)] / 3</code> 會失去詞義組合結構；經學習的 <code>H<sub>θ</sub></code> 在 UNER 詞級標註任務達到 F1 <b>74.6</b>（FVT 僅 <b>56.3</b>）。</span>
+    <span class="en"><b>Why outperform averaging (FVT)?</b> Plain subword mean <code>[E(re)+E(play)+E(ed)] / 3</code> discards compositional semantics; learned <code>H<sub>θ</sub></code> achieves <b>74.6</b> F1 on word-level UNER vs. <b>56.3</b> for FVT.</span>
+  </div>
+  <div class="live">
+    <div class="live-ctrl">
+      <span><b><span class="zh">點選合併後新詞元觀察生成過程：</span><span class="en">Select a merged token to inspect embedding prediction:</span></b></span>
+      <div class="seg-btns" id="eq3-btns">
+        <button type="button" class="seg-btn" data-tok="replayed" aria-pressed="true">replayed</button>
+        <button type="button" class="seg-btn" data-tok="replay" aria-pressed="false">replay</button>
+        <button type="button" class="seg-btn" data-tok="plays" aria-pressed="false">plays</button>
+      </div>
+    </div>
+    <div id="eq3-trace" class="live-note" style="font-size:14px;color:#f6efe6"></div>
+  </div>
+</div>
+
+<div class="cards" style="margin-top:14px">
+  <div class="card"><div class="ic"><span class="zh">核心元件 01</span><span class="en">Key Component 01</span></div><div class="h"><span class="zh">超網路 H<sub>θ</sub>（Hypernetwork）是什麼？</span><span class="en">What Is the Hypernetwork H<sub>θ</sub>?</span></div><p><span class="zh">源自 <b>ZeTT</b> 的小型凍結 Transformer：與其背誦固定百萬詞表，不如讀入單一合併詞元的原始子詞組成（如 <code>im + prove + ment</code>），即時「算出」對應的向量，因此不新增語言模型參數量。</span><span class="en">A compact frozen Transformer from <b>ZeTT</b>: rather than memorizing a giant table, it reads a merged token's subword parts (e.g. <code>im+prove+ment</code>) and computes its embedding vector on the fly, keeping LM parameter count unchanged.</span></p></div>
+  <div class="card"><div class="ic"><span class="zh">核心元件 02</span><span class="en">Key Component 02</span></div><div class="h"><span class="zh">前向隱藏狀態 h<sub>k</sub> 與任務輸出</span><span class="en">LM Forward State h<sub>k</sub> &amp; Model Output</span></div><p><span class="zh">序列由原始長度壓縮後，凍結的語言模型僅對較短序列執行前向傳播，在各位置輸出末層隱藏狀態 <b>h<sub>k</sub></b>：Encoder 接任務分類頭輸出標籤；Decoder 則以末狀態經 <code>softmax</code> 計算詞表機率。</span><span class="en">After sequence compression, the unchanged LM runs forward passes over fewer positions to emit final hidden states <b>h<sub>k</sub></b>: encoders pass them to task heads, while decoders apply output <code>softmax</code> scoring.</span></p></div>
+</div>
+</section>
+
+<section id="training">
+<h2><span class="no">2</span><span class="zh">訓練與推論配置</span><span class="en">Training &amp; Inference Setup</span><span class="who p2">威辰</span></h2>
+<p class="lede"><span class="zh">Encoder 僅訓練單一 LoRA 適配器；Decoder 完全免訓練（zero-shot）。兩者皆直接沿用凍結的 ZeTT 預訓練超網路，語言模型主骨幹全程保持不變。</span><span class="en">The encoder trains only a lightweight LoRA adapter; the decoder requires zero fine-tuning. Both reuse frozen pretrained ZeTT hypernetworks while keeping the LM backbone fixed.</span></p>
+
+<h3><span class="zh">參數凍結與適配範圍</span><span class="en">Parameter Freezing and Adaptation Scope</span></h3>
+<div class="panel">
+<div class="ttl"><span class="zh">Encoder · XLM-R（XNLI、UNER；僅使用英文語料訓練）</span><span class="en">Encoder · XLM-R (XNLI, UNER; English-only LoRA training)</span></div>
+<div class="flow">
+  <div class="node c-tok"><span class="step-no">1</span><b><span class="zh">動態分詞</span><span class="en">Dynamic Tokenization</span></b><span class="s"><span class="zh">每批次選取 m</span><span class="en">one m per batch</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-hn"><span class="step-no">2</span><b>Hypernetwork</b><span class="s"><span class="zh">預測新詞元嵌入</span><span class="en">embeds new tokens</span></span><span class="badge frozen"><span class="zh">凍結</span><span class="en">frozen</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-model"><span class="step-no">3</span><b>XLM-R</b><span class="s"><span class="zh">骨幹權重固定</span><span class="en">backbone untouched</span></span><span class="badge frozen"><span class="zh">凍結</span><span class="en">frozen</span></span></div>
+  <div class="arr"></div>
+  <div class="node" style="border-color:var(--s2)"><span class="step-no">4</span><b>+ LoRA adapter</b><span class="s"><span class="zh">聯合學習任務與粗粒度（僅英文）</span><span class="en">joint task + granularity (EN only)</span></span><span class="badge train"><span class="zh">訓練</span><span class="en">trained</span></span></div>
+</div>
+</div>
+<div class="panel" style="margin-top:10px">
+<div class="ttl"><span class="zh">Decoder · Mistral-7B（MMLU、MT-Bench；批次大小 = 1，bfloat16）</span><span class="en">Decoder · Mistral-7B (MMLU, MT-Bench; batch size 1, bfloat16)</span></div>
+<div class="flow">
+  <div class="node c-tok"><span class="step-no">1</span><b><span class="zh">動態分詞</span><span class="en">Dynamic Tokenization</span></b><span class="s"><span class="zh">掃描 0–100% 縮減</span><span class="en">swept 0–100% reduction</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-hn"><span class="step-no">2</span><b>Hypernetwork</b><span class="s"><span class="zh">輸入端嵌入生成</span><span class="en">input embeddings</span></span><span class="badge frozen"><span class="zh">凍結</span><span class="en">frozen</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-model"><span class="step-no">3</span><b>Mistral-7B</b><span class="s">base / instruct</span><span class="badge none"><span class="zh">免訓練 · zero-shot</span><span class="en">no training · zero-shot</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-out"><span class="step-no">4</span><b><span class="zh">答案條件計分</span><span class="en">Suffix Scoring</span></b><span class="s"><span class="zh">原始分詞器 + 原始輸出嵌入</span><span class="en">original tokenizer + output emb.</span></span></div>
+</div>
+</div>
+<div class="legend-row" style="margin-top:8px">
+  <span><i style="background:var(--c-tok);border-color:var(--c-tok-b)"></i><span class="zh">分詞步驟</span><span class="en">tokenization step</span></span>
+  <span><i style="background:var(--c-hn);border-color:var(--c-hn-b)"></i>Hypernetwork</span>
+  <span><i style="background:var(--c-model);border-color:var(--c-model-b)"></i><span class="zh">語言模型本體</span><span class="en">LM backbone</span></span>
+  <span><i style="background:var(--c-out);border-color:var(--c-out-b)"></i><span class="zh">輸出端</span><span class="en">output</span></span>
+</div>
+
+<div class="card" style="background:var(--soft); margin-top:12px">
+  <div class="ic"><span class="zh">背景補充 · XLM-R</span><span class="en">Background · XLM-R</span></div>
+  <div class="h"><span class="zh">XLM-R（XLM-RoBERTa）模型特性與本論文選用原因</span><span class="en">XLM-R (XLM-RoBERTa): Core Properties and Role in This Paper</span></div>
+  <div class="grid2" style="gap:16px; margin-top:8px">
+    <ul style="margin:0 0 0 16px; padding:0; font-size:13.5px; color:var(--ink2); line-height:1.6">
+      <li><span class="zh"><b>核心特性</b>：Meta AI（Conneau et al., 2020）提出之純編碼器（Encoder-only）Transformer，採遮罩語言模型（MLM）預訓練，專用於語意表徵與跨語言理解（XNLI、UNER）。</span><span class="en"><b>Architecture</b>: Encoder-only Transformer (Conneau et al., 2020) pretrained with Masked LM for semantic representations and NLU (XNLI, UNER).</span></li>
+      <li style="margin-top:4px"><span class="zh"><b>多語言詞表</b>：於約 2.5 TB CommonCrawl（100 種語言）訓練，所有語言共用單一固定 <b>250,000</b> 詞元 SentencePiece 靜態詞表。</span><span class="en"><b>Multilingual Vocab</b>: Trained on ~2.5 TB CommonCrawl across 100 languages sharing one fixed <b>250k</b> SentencePiece static vocabulary.</span></li>
+    </ul>
+    <ul style="margin:0 0 0 16px; padding:0; font-size:13.5px; color:var(--ink2); line-height:1.6">
+      <li><span class="zh"><b>兩大測試架構之一</b>：與解碼器代表 Mistral-7B 並列驗證動態分詞的代表性編碼器模型。</span><span class="en"><b>Benchmark Role</b>: Primary encoder architecture paired alongside decoder Mistral-7B.</span></li>
+      <li style="margin-top:4px"><span class="zh"><b>選用原因</b>：非英語語料（希臘文、阿拉伯文、土耳其文、史瓦希利語等）過度切分嚴重；凍結 XLM-R 骨幹並僅訓練英文 LoRA，即可縮短逾 <b>20%</b> 序列長度。</span><span class="en"><b>Why Selected</b>: Severe non-English over-segmentation; keeping XLM-R frozen and tuning only an English LoRA adapter cuts sequence length by &gt;<b>20%</b>.</span></li>
+    </ul>
+  </div>
+</div>
+
+<div class="box key" style="margin-top:12px"><div class="t"><span class="zh">訓練期合併次數 m 的選取與 Decoder 計分重點</span><span class="en">Key Setup Summary: Merge Selection &amp; Zero-Shot Scoring</span></div>
+  <ul style="margin:6px 0 0 18px; color:rgba(250,248,244,0.92)">
+    <li><span class="zh"><b>Encoder（LoRA 微調）</b>：僅以英文語料聯合訓練下游任務與粗粒度詞元；提供<b>固定相對縮減比例</b>（跨語言遷移最佳）與<b>均勻隨機抽樣 <span class="m">m ∼ U(0, m<sub>max</sub>)</span></b>（英文最佳）兩種設定（示意曲線與 Table 6 超參數見 <a href="#backup-exp" style="color:#f0b27a">Backup B-2</a>）。</span><span class="en"><b>Encoder (LoRA)</b>: trained on English only across tasks and coarser granularities via fixed reduction ratio (best cross-lingual transfer) or uniform sampling <span class="m">m ∼ U(0, m<sub>max</sub>)</span> (charts &amp; Table 6 in <a href="#backup-exp" style="color:#f0b27a">Backup B-2</a>).</span></li>
+    <li><span class="zh"><b>Decoder（Zero-Shot 免訓練）</b>：輸入前綴（Prefix）採動態壓縮以縮減 KV cache；候選答案後綴（Suffix）則維持原始詞表與原始輸出嵌入計分，避免輸出端誤差擴大。</span><span class="en"><b>Decoder (Zero-Shot)</b>: dynamically compresses prompts (prefix) to shrink KV cache while scoring candidate suffixes using the original vocabulary and output embeddings.</span></li>
+  </ul>
+</div>
+</section>
+
+<section id="experiments">
+<h2><span class="no">3</span><span class="zh">核心實驗結果</span><span class="en">Core Experimental Results</span><span class="who p3">淯蔚</span></h2>
+<p class="lede"><span class="zh">三項最核心的實證結果：<b>① Encoder 六種配置對比（詞級評測）</b>於長度縮減逾 20% 下逼近基準；<b>② Decoder Zero-Shot（Figure 4）</b>於 40–50% 相對縮減下誤差最小；<b>③ 生成階段尚未達成真動態化</b>，退回靜態 1M 詞表後產生明顯品質落差。</span><span class="en">Three primary empirical takeaways: <b>(1) Encoder benchmark</b> cuts length &gt;20% near baseline; <b>(2) Decoder Zero-Shot (Figure 4)</b> minimizes degradation at 40–50% reduction; <b>(3) Generation remains non-dynamic</b>, falling back to a static 1M table with quality loss.</span></p>
+
+<h3><span class="zh">3.1 核心結果一 · Encoder：六種配置對比（詞級評測）</span><span class="en">3.1 Core Result 1 · Encoder: Six Configurations (Word-Level Evaluation)</span></h3>
+<p class="small" style="margin-bottom:8px"><span class="zh"><b>評測任務定義</b>：<b>XNLI</b>（13 語言句子推論：輸入前提與假設句判斷是否蘊含／矛盾，有標準答案，以平均準確率計）；<b>UNER</b>（4 語言命名實體辨識：逐詞元抽取名詞／專有名詞實體標籤，對詞元表徵品質極為敏感，以 F1 計）。</span><span class="en"><b>Task Definitions</b>: <b>XNLI</b> (13-language sentence entailment classification vs. ground truth, accuracy); <b>UNER</b> (4-language token-level named entity extraction, macro F1).</span></p>
+<div class="kpi-grid">
+<div class="kpi"><div class="num">−22.5%</div><div class="lbl"><span class="zh">XNLI 序列長度 · 準確率 −1.9 pp（73.9 → 72.0）</span><span class="en">XNLI length · accuracy −1.9 pp (73.9 → 72.0)</span></div></div>
+<div class="kpi alt"><div class="num">−26.4%</div><div class="lbl"><span class="zh">UNER（4 語言／5 資料集）序列長度 · F1 −1.7（78.8 → 77.0）</span><span class="en">UNER (4 langs / 5 treebanks) length · F1 −1.7 (78.8 → 77.0)</span></div></div>
+</div>
+<div class="grid2">
+<figure>
+<div class="chart" data-spec='{"kind":"dot","decimals":1,"min":66,"max":76,"labelWidth":180,"rowHeight":32,"series":[{"name":"XNLI","color":"s1"}],"rows":[{"label":{"zh":"(1) 原分詞 · 原 emb.","en":"(1) original · orig. emb."},"values":[73.9]},{"label":{"zh":"(2) 原分詞 · HN","en":"(2) original · HN"},"values":[74.0]},{"label":{"zh":"(3) 詞級 · HN · task","en":"(3) word · HN · task"},"values":[71.1]},{"label":{"zh":"(4) 詞級 · FVT · task","en":"(4) word · FVT · task"},"values":[68.2]},{"label":{"zh":"(5) 詞級 · HN · 固定 m","en":"(5) word · HN · fixed m"},"values":[72.0],"bold":true},{"label":{"zh":"(6) 詞級 · HN · 抽樣 m","en":"(6) word · HN · sampled m"},"values":[71.2]}],"ref":{"value":73.9,"label":{"zh":"基準 73.9","en":"baseline 73.9"}}}'></div>
+<figcaption><span class="zh">XNLI 13 種語言平均準確率（Table 2）</span><span class="en">XNLI accuracy, mean across 13 languages (Table 2)</span></figcaption>
+</figure>
+<figure>
+<div class="chart" data-spec='{"kind":"dot","decimals":1,"min":55,"max":80,"labelWidth":180,"rowHeight":32,"series":[{"name":"UNER","color":"s2"}],"rows":[{"label":{"zh":"(1) 原分詞 · 原 emb.","en":"(1) original · orig. emb."},"values":[78.8]},{"label":{"zh":"(2) 原分詞 · HN","en":"(2) original · HN"},"values":[78.1]},{"label":{"zh":"(3) 詞級 · HN · task","en":"(3) word · HN · task"},"values":[74.6]},{"label":{"zh":"(4) 詞級 · FVT · task","en":"(4) word · FVT · task"},"values":[56.3]},{"label":{"zh":"(5) 詞級 · HN · 固定 m","en":"(5) word · HN · fixed m"},"values":[77.0],"bold":true},{"label":{"zh":"(6) 詞級 · HN · 抽樣 m","en":"(6) word · HN · sampled m"},"values":[76.7]}],"ref":{"value":78.8,"label":{"zh":"基準 78.8","en":"baseline 78.8"}}}'></div>
+<figcaption><span class="zh">UNER 4 種語言（5 個樹庫）平均 F1（Table 3）</span><span class="en">UNER F1, mean across 4 languages / 5 treebanks (Table 3)</span></figcaption>
+</figure>
+</div>
+<div class="note"><ul>
+<li><span class="zh">設定 (2) 與 (1) 表現相近：顯示超網路生成的詞元嵌入品質優異</span><span class="en">Setting (2) matches (1): confirms high quality of HN-generated embeddings</span></li>
+<li><span class="zh">FVT 顯著低於 HN：UNER F1 驟降至 56.3，印證詞元級序列標註對表徵品質高度敏感</span><span class="en">FVT ≪ HN: UNER F1 drops to 56.3, showing token-level NER requires accurate embeddings</span></li>
+<li><span class="zh">設定 (5) 聯合訓練的固定縮減比例適配器在跨語言評測中最接近基準效能</span><span class="en">Setting (5) (joint fixed-reduction adapter) achieves closest cross-lingual parity to baseline</span></li>
+</ul></div>
+
+<h3><span class="zh">3.2 核心結果二 · Decoder（Mistral-7B Zero-Shot）：效能與計算節省（Figure 4）</span><span class="en">3.2 Core Result 2 · Decoder (Mistral-7B Zero-Shot): Accuracy Curve (Figure 4)</span></h3>
+<figure>
+<img src="figs/fig4.png" alt="Figure 4: MMLU and MT-Bench vs. sequence reduction">
+<figcaption><span class="zh">Figure 4：(a) MMLU 5 種語言平均；圖例為「輸入嵌入，計分用輸出嵌入」。(b) MT-Bench 英文第一輪分數。</span><span class="en">Figure 4: (a) MMLU 5-language mean; legend denotes “input emb., output emb. for scoring”. (b) MT-Bench English, Turn 1.</span></figcaption>
+</figure>
+<div class="note"><ul>
+<li><span class="zh">(a) 藍色（HN, Original）優於綠色（HN, HN）：效能退化主因在於輸出端嵌入</span><span class="en">(a) Blue (HN, Original) outperforms green (HN, HN): degradation stems mainly from output embeddings</span></li>
+<li><span class="zh">橘色（FVT）在 0% 時等於基準 61.2，超過 30% 後急劇下降</span><span class="en">Orange (FVT) matches 61.2 at 0% and drops sharply beyond 30% reduction</span></li>
+<li><span class="zh">在 40–50% 相對縮減區間，與基準效能的差距最小</span><span class="en">40–50% relative reduction yields the smallest gap to baseline</span></li>
+</ul></div>
+
+<h3><span class="zh">3.3 核心結果三 · 生成尚未達成真動態化（1M 靜態詞表折衷與品質落差）</span><span class="en">3.3 Core Result 3 · Non-Dynamic Generation Fallback &amp; Quality Drop</span></h3>
+<div class="cards" style="grid-template-columns:1fr; margin-bottom:10px">
+ <div class="card bad"><div class="h"><span class="zh">生成尚未達成真動態化</span><span class="en">Generation Not Yet Truly Dynamic</span></div><p><span class="zh">生成階段因無法預知未來詞元以進行批次合併，只能退回<b>靜態有界 1M 詞表 + ScaNN 近似檢索</b>；雖可縮短提示詞長度（MMLU 英文 −13.6%）且不增加骨幹參數量，但會產生明顯生成品質落差。</span><span class="en">Because future tokens are unobserved during decoding, generation falls back to a <b>bounded static 1M vocabulary + ScaNN retrieval</b>, cutting MMLU prompt length by 13.6% at the cost of measurable output degradation.</span></p></div>
+</div>
+<div class="kpi-grid">
+ <div class="kpi"><div class="num">−13.6%</div><div class="lbl"><span class="zh">MMLU 英文提示詞長度（1M 靜態詞表）</span><span class="en">MMLU EN prompt length (1M static vocab)</span></div></div>
+ <div class="kpi alt"><div class="num">−5.9</div><div class="lbl"><span class="zh">MMLU 準確率落差：61.8 → 55.9（pp, Table 9）</span><span class="en">MMLU accuracy drop: 61.8 → 55.9 (pp, Table 9)</span></div></div>
+ <div class="kpi alt"><div class="num">−0.9</div><div class="lbl"><span class="zh">MT-Bench 雙輪均分：7.54 → 6.64（Table 10）</span><span class="en">MT-Bench two-turn mean: 7.54 → 6.64 (Table 10)</span></div></div>
+ <div class="kpi"><div class="num">+0</div><div class="lbl"><span class="zh">語言模型骨幹參數量維持不變</span><span class="en">LM backbone parameter count unchanged</span></div></div>
+</div>
+
+<h3><span class="zh">3.4 效能隨相對縮減比例的變化趨勢（Figure 2，UNER 見 <a href="#backup-exp">Backup B-2</a>）</span><span class="en">3.4 Performance vs. Relative Reduction Ratio (Figure 2; UNER in <a href="#backup-exp">Backup B-2</a>)</span></h3>
+<figure>
+<img src="figs/fig2.png" alt="Figure 2: XNLI accuracy vs. sequence reduction">
+<figcaption><span class="zh">Figure 2：XNLI 準確率。(a) 13 種語言平均；(b) 英文。橫軸 0% = 原始子詞，100% = 詞級切分。</span><span class="en">Figure 2: XNLI accuracy. (a) 13-language mean; (b) English. x-axis: 0% = original subwords, 100% = word level.</span></figcaption>
+</figure>
+<div class="note"><ul>
+<li><span class="zh">(a) 紅色曲線（固定 50% 縮減）表現最佳，在 40% 縮減以內緊貼基準線</span><span class="en">(a) Red curve (fixed 50%) performs best, closely tracking the baseline up to ≈40%</span></li>
+<li><span class="zh">(b) 綠色曲線（均勻抽樣 m）走勢平穩：達 84.3%（對比基準 84.8%）</span><span class="en">(b) Green curve (sampled m) remains nearly flat at 84.3% vs. 84.8% baseline</span></li>
+<li><span class="zh">橘色曲線（FVT）持續下滑，在詞級切分僅得 68.2%</span><span class="en">Orange curve (FVT) degrades monotonically to 68.2% at word level</span></li>
+</ul></div>
+
+<h3><span class="zh">3.5 計算量分析：超網路 FLOPs 佔比低於 3.1%（Table 4、Table 11；壓縮上界剖析見 <a href="#backup-exp">Backup B-2</a>）</span><span class="en">3.5 Compute Analysis: HN Overhead Below 3.1% (Tables 4 &amp; 11; Ceiling Analysis in <a href="#backup-exp">Backup B-2</a>)</span></h3>
+<div class="fig-row">
+<figure>
+<div class="chart" data-spec='{"kind":"stack","height":280,"mb":50,"unit":"T","decimals":1,"max":16,"categories":[{"zh":"en 0%\nHN 1.7%","en":"en 0%\nHN 1.7%"},{"zh":"en 50%\nHN 2.0%","en":"en 50%\nHN 2.0%"},{"zh":"en 100%\nHN 2.2%","en":"en 100%\nHN 2.2%"},{"zh":"fr 0%\nHN 0.6%","en":"fr 0%\nHN 0.6%"},{"zh":"fr 50%\nHN 1.3%","en":"fr 50%\nHN 1.3%"},{"zh":"fr 100%\nHN 2.4%","en":"fr 100%\nHN 2.4%"}],"series":[{"name":{"zh":"語言模型 FLOPs","en":"Model FLOPs"},"color":"base","values":[10.1,9.4,8.5,14.4,12.2,9.7]},{"name":{"zh":"超網路 FLOPs","en":"HN FLOPs"},"color":"s2","values":[0.1693,0.191,0.1998,0.0918,0.1635,0.2385]}]}'></div>
+<figcaption><span class="zh">多語言 MMLU 單樣本 FLOPs（T），Table 4。HN：en 169.3B → 199.8B、fr 91.8B → 238.5B（換算為 T 疊加；附錄 Table 11 德文在 100% 時 HN 達 3.0%）</span><span class="en">FLOPs per sample (T) on multilingual MMLU, Table 4. HN: en 169.3B → 199.8B, fr 91.8B → 238.5B (Table 11 German reaches 3.0% HN share at 100%)</span></figcaption>
+</figure>
+<div>
+<div class="kpi-grid" style="margin-top:0">
+<div class="kpi alt"><div class="num">&lt;3.1%</div><div class="lbl"><span class="zh">超網路佔總 FLOPs（Table 4 最高 2.4%；Table 11 德文 3.0%）</span><span class="en">HN share of total FLOPs (Table 4 max 2.4%; Table 11 DE 3.0%)</span></div></div>
+<div class="kpi"><div class="num">67.4%</div><div class="lbl"><span class="zh">法文詞級模型 FLOPs 比例（14.4T → 9.7T；50% 時為 12.2T）</span><span class="en">French 100% model FLOPs ratio (14.4T → 9.7T; 12.2T at 50%)</span></div></div>
+</div>
+<div class="note"><ul>
+<li><span class="zh">骨幹模型 FLOPs 隨序列長度近似線性遞減</span><span class="en">Backbone model FLOPs scale down nearly linearly with sequence length</span></li>
+<li><span class="zh">英文縮減幅度較小（10.1T → 8.5T），因為原始分詞本就較為緊湊</span><span class="en">English yields smaller absolute savings (10.1T → 8.5T) due to coarser initial tokenization</span></li>
+<li><span class="zh">橘色超網路額外計算佔比極低，未對總計算量構成顯著負擔</span><span class="en">Hypernetwork compute overhead remains minimal relative to the LM backbone</span></li>
+</ul></div>
+</div>
+</div>
+
+<div class="box key">
+<div class="t"><span class="zh">本節總結</span><span class="en">Section Summary</span></div>
+<div class="zh">Encoder 僅以低於 2 分的效能代價換取 22–26% 序列縮減；Decoder 僅替換輸入端嵌入並保留原始輸出嵌入，即可在免訓練條件下有效壓縮預填充計算量與 KV cache（散佈圖、Figure 3 與 17% vs. 6% 解析見 <a href="#backup-exp" style="color:#f0b27a">Backup B-2</a>）。</div>
+<div class="en">Encoders achieve 22–26% sequence compression within a 2-point margin; decoders compress prefilling and KV caches zero-shot by swapping input embeddings while retaining original output embeddings (extended charts in <a href="#backup-exp">Backup B-2</a>).</div>
+</div>
+</section>
+
+<section id="generation">
+<h2><span class="no">4</span><span class="zh">自回歸生成方案</span><span class="en">Autoregressive Generation</span><span class="who p3">淯蔚</span></h2>
+<p class="lede"><span class="zh">自回歸生成階段無法事先觀測未來詞元，因此不能執行批次合併；作者改採 1M 靜態大詞表，結合最長前綴（LP）切分與 ANN 近似最近鄰檢索。</span><span class="en">Because future tokens are unobserved during autoregressive decoding, batch merging is inapplicable; the authors adopt a bounded 1M vocabulary with LP tokenization and ANN retrieval.</span></p>
+
+<h3><span class="zh">4.1 生成限制與三階段替代管線：1M 詞表 + LP + ScaNN</span><span class="en">4.1 Decoding Constraint &amp; 1M + LP + ScaNN Pipeline</span></h3>
+<div class="vs">
+ <div class="side before" style="border-color:var(--good)">
+  <div class="ttl" style="color:var(--good)"><span class="zh">✓ Prefill / Scoring：完整序列已知</span><span class="en">✓ Prefill / Scoring: Full Sequence Observed</span></div>
+  <div class="tok-line"><div class="lab"><span class="zh">原始切分</span><span class="en">original</span></div>
+   <div class="toks"><span class="w"><span class="tk">un</span><span class="tk">believ</span><span class="tk">able</span></span><span class="w"><span class="tk">results</span></span></div><div class="cnt">4</div></div>
+  <div class="tok-line"><div class="lab"><span class="zh">合併後</span><span class="en">merged</span></div>
+   <div class="toks"><span class="w"><span class="tk new">unbelievable</span></span><span class="w"><span class="tk">results</span></span></div><div class="cnt">2</div></div>
+  <div class="note"><span class="zh">先統計全域詞元對頻率，再執行合併（示意）</span><span class="en">Aggregate pair frequencies across sequence before merging (illustrative)</span></div>
+ </div>
+ <div class="mid">≠</div>
+ <div class="side after" style="border-color:var(--bad);background:#fdf3f2">
+  <div class="ttl" style="color:var(--bad)"><span class="zh">✗ 自回歸生成：未來詞元未知</span><span class="en">✗ Generation: Future Tokens Unobserved</span></div>
+  <div class="tok-line"><div class="lab"><span class="zh">循序生成</span><span class="en">step by step</span></div>
+   <div class="toks"><span class="w"><span class="tk">The</span></span><span class="w"><span class="tk">answer</span></span><span class="w"><span class="tk">is</span></span><span class="w"><span class="tk ghost">?</span></span><span class="w"><span class="tk ghost">?</span></span><span class="w"><span class="tk ghost">?</span></span></div><div class="cnt">?</div></div>
+  <div class="note"><ul>
+   <li><span class="zh">無法事前統計相鄰詞元對頻率</span><span class="en">Adjacent pair frequencies cannot be precomputed</span></li>
+   <li><span class="zh">無界詞表導致 Softmax 歸一化不可行（intractable）</span><span class="en">Softmax normalization over an unbounded vocabulary is intractable</span></li>
+  </ul></div>
+ </div>
+</div>
+
+<h3><span class="zh">4.2 三階段生成管線與量化折衷</span><span class="en">4.2 Three-Stage Pipeline &amp; Empirical Trade-Off</span></h3>
+<div class="flow">
+ <div class="node c-tok"><span class="step-no">1</span><b><span class="zh">1M 擴充詞表</span><span class="en">1M Vocabulary</span></b><span class="s"><span class="zh">BPE · MADLAD-400 英文</span><span class="en">BPE · MADLAD-400 EN</span></span></div>
+ <div class="arr"></div>
+ <div class="node c-tok"><span class="step-no">2</span><b><span class="zh">LP 分詞</span><span class="en">LP Tokenization</span></b><span class="s"><span class="zh">最長前綴 <span class="m">T<sub>LP</sub>(x)</span></span><span class="en">longest prefix <span class="m">T<sub>LP</sub>(x)</span></span></span></div>
+ <div class="arr"></div>
+ <div class="node c-hn"><b><span class="zh">HN 輸入嵌入</span><span class="en">HN Input Emb.</span></b><span class="s"><span class="m">E<sub>ϕ<sub>in</sub></sub></span></span><span class="badge none"><span class="zh">ZeTT 凍結</span><span class="en">ZeTT frozen</span></span></div>
+ <div class="arr"></div>
+ <div class="node c-model"><b>Mistral-7B</b><span class="s"><span class="zh">輸出 <span class="m">h</span></span><span class="en">outputs <span class="m">h</span></span></span><span class="badge frozen"><span class="zh">不變</span><span class="en">unchanged</span></span></div>
+ <div class="arr"></div>
+ <div class="node c-hn"><span class="step-no">3</span><b>ScaNN top-10</b><span class="s"><span class="zh">HN 輸出嵌入索引</span><span class="en">HN output emb. index</span></span></div>
+ <div class="arr"></div>
+ <div class="node c-out"><b>softmax</b><span class="s"><span class="zh">僅計算 10 個候選</span><span class="en">10 candidates only</span></span></div>
+</div>
+<div class="legend-row">
+ <span><i style="background:var(--c-tok);border-color:var(--c-tok-b)"></i><span class="zh">分詞</span><span class="en">tokenization</span></span>
+ <span><i style="background:var(--c-hn);border-color:var(--c-hn-b)"></i><span class="zh">超網路／索引</span><span class="en">hypernetwork / index</span></span>
+ <span><i style="background:var(--c-model);border-color:var(--c-model-b)"></i><span class="zh">語言模型（凍結）</span><span class="en">LM (unchanged)</span></span>
+ <span><i style="background:var(--c-out);border-color:var(--c-out-b)"></i><span class="zh">輸出端</span><span class="en">output</span></span>
+</div>
+<div>
+ <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin:6px 0 10px">
+  <div class="kpi"><div class="num">1M</div><div class="lbl"><span class="zh">詞元總數（約為原始 32k 詞表之 32 倍）</span><span class="en">tokens (≈ 32× original 32k vocabulary)</span></div></div>
+  <div class="kpi"><div class="num">≈ 2×</div><div class="lbl"><span class="zh">牛津英語詞典收錄詞彙規模之兩倍</span><span class="en">twice the size of the Oxford English Dictionary</span></div></div>
+  <div class="kpi"><div class="num">top-10</div><div class="lbl"><span class="zh">每生成步僅檢索前 10 個候選詞元</span><span class="en">nearest candidates retrieved per decoding step</span></div></div>
+ </div>
+</div>
+
+<div class="kpi-grid" style="margin-top:10px">
+ <div class="kpi"><div class="num">−13.6%</div><div class="lbl"><span class="zh">MMLU 英文提示詞長度</span><span class="en">MMLU EN prompt length</span></div></div>
+ <div class="kpi alt"><div class="num">−5.9</div><div class="lbl"><span class="zh">MMLU 準確率下降（pp：61.8 → 55.9）</span><span class="en">MMLU accuracy drop (pp: 61.8 → 55.9)</span></div></div>
+ <div class="kpi alt"><div class="num">−0.9</div><div class="lbl"><span class="zh">MT-Bench 雙輪均分：7.54 → 6.64</span><span class="en">MT-Bench two-turn mean: 7.54 → 6.64</span></div></div>
+ <div class="kpi"><div class="num">+0</div><div class="lbl"><span class="zh">語言模型骨幹參數量不變</span><span class="en">LM backbone parameter count unchanged</span></div></div>
+</div>
+<div class="say"><span class="zh">「自回歸生成無法預知未來詞元以進行合併，因此改採 1M 靜態擴充詞表與 ScaNN 檢索：提示詞縮短 13.6% 且模型參數量不變，但 MMLU 準確率下降 5.9 個百分點。」（ANN 公式見 <a href="#backup-eqs">Backup B-1</a>；Table 7、Figure 5–7 與 Table 9–10 詳見 <a href="#backup-exp">Backup B-2</a>。）</span><span class="en">“Because future tokens are unknown during generation, the fallback uses a 1M vocabulary and ScaNN retrieval: 13.6% shorter prompts with unchanged LM parameters, at a 5.9-point MMLU cost.” (ANN formula in <a href="#backup-eqs">Backup B-1</a>; Table 7, Figs. 5–7 &amp; Tables 9–10 in <a href="#backup-exp">Backup B-2</a>.)</span></div>
+</section>
+
+<section id="conclusion">
+<h2><span class="no">5</span><span class="zh">限制與結論</span><span class="en">Limitations &amp; Conclusion</span><span class="who p3">淯蔚</span></h2>
+<p class="lede"><span class="zh">在完整輸入已知的情境（Encoder 任務與 Decoder 預填充）表現穩健；真正動態的自回歸生成仍屬待解議題。</span><span class="en">Effective when the full sequence is known in advance (encoders, prefilling, scoring); truly dynamic autoregressive generation remains an open problem.</span></p>
+<div class="grid2">
+ <div>
+  <h3 style="margin-top:6px;color:var(--good)"><span class="zh">✓ 方法三大優勢</span><span class="en">✓ Three Core Strengths</span></h3>
+  <div class="cards" style="grid-template-columns:1fr">
+   <div class="card good"><div class="h"><span class="zh">免重新預訓練語言模型骨幹</span><span class="en">No Backbone Re-Pretraining</span></div><p><span class="zh">Encoder 僅訓練輕量 LoRA；Decoder 完全零樣本免訓練（zero-shot）</span><span class="en">Encoder trains LoRA only; decoder operates completely zero-shot</span></p></div>
+   <div class="card good"><div class="h"><span class="zh">Encoder 長度縮減逾 20%，降幅 &lt; 2 分</span><span class="en">Encoder: &gt;20% Shorter, &lt;2-Point Drop</span></div><p><span class="zh">XLM-R 跨 14 種語言平均顯著壓縮序列長度，跨語言表現穩健</span><span class="en">XLM-R achieves strong compression across 14 unique languages</span></p></div>
+   <div class="card good"><div class="h"><span class="zh">Decoder 低損壓縮預填充且計算開銷極微</span><span class="en">Decoder Prefill Compression &amp; &lt;3.1% Overhead</span></div><p><span class="zh">僅替換輸入嵌入即可縮減 KV cache；超網路 FLOPs 佔比 &lt; 3.1%，模型參數量不變</span><span class="en">Shrinks KV cache by swapping input embeddings; HN FLOPs &lt;3.1% with zero LM parameter growth</span></p></div>
+  </div>
+ </div>
+ <div>
+  <h3 style="margin-top:6px;color:var(--bad)"><span class="zh">✗ 方法三大限制</span><span class="en">✗ Three Key Limitations</span></h3>
+  <div class="cards" style="grid-template-columns:1fr">
+   <div class="card bad"><div class="h"><span class="zh">每批次動態建詞與超網路計算開銷</span><span class="en">Per-Batch Merging &amp; HN Runtime Cost</span></div><p><span class="zh">每批資料皆須重新合併並通過超網路生成嵌入（已透過 LRU 快取攤提常見詞元；詳見 <a href="#backup-exp">Backup B-2</a>）</span><span class="en">Requires per-batch merging and HN passes (partially amortized by LRU caching)</span></p></div>
+   <div class="card bad"><div class="h"><span class="zh">高度依賴預訓練完成的 ZeTT 超網路</span><span class="en">Dependency on Pretrained Hypernetwork</span></div><p><span class="zh">若無現成 ZeTT 超網路，為 7B 模型重訓約需 TPUv4-32 pod 運行 3 天</span><span class="en">Training a new HN for a 7B model requires ≈3 days on a TPUv4-32 pod</span></p></div>
+   <div class="card warn"><div class="h"><span class="zh">生成尚未達成真動態化</span><span class="en">Static Compromise in Generation</span></div><p><span class="zh">生成階段退回靜態有界 1M 詞表，且產生明顯品質落差</span><span class="en">Autoregressive decoding relies on a static 1M vocabulary with observable quality loss</span></p></div>
+  </div>
+ </div>
+</div>
+
+<div class="box key"><div class="t"><span class="zh">核心結論</span><span class="en">Conclusion Summary</span></div>
+<span class="zh">在不更動語言模型骨幹的前提下，結合<b>批次內動態合併</b>與<b>預訓練超網路</b>重新設計輸入切分與向量嵌入機制：在序列已知情境（Encoder、Prefill、Scoring）能大幅縮減長度且效能損失極微；自回歸生成則暫以 1M 詞表與 ScaNN 檢索作為折衷方案（未來方向見 <a href="#backup-exp" style="color:#f0b27a">Backup B-2</a>）。</span><span class="en">Leaving the pretrained LM backbone unmodified, <b>in-batch BPE merging + a pretrained hypernetwork</b> decouple segmentation from fixed pretraining tables: sequence length drops substantially on known-input tasks at minimal cost, while autoregressive generation employs a 1M-vocabulary ScaNN compromise (future directions in <a href="#backup-exp" style="color:#f0b27a">Backup B-2</a>).</span></div>
+<div class="say"><span class="zh">「詞元邊界無需在預訓練階段即永久固定。」</span><span class="en">“Token boundaries need not be permanently fixed at pretraining time.”</span></div>
+</section>
+
+<div class="backup-divider">
+  <div class="b-tag">Backup &amp; Appendix</div>
+  <h2><span class="zh">延伸推導、詳細圖表、預期問答與名詞彙編</span><span class="en">Supplementary Equations, Extended Figures, Q&amp;A &amp; Glossary</span></h2>
+  <p><span class="zh">以下收錄補充公式、演算法實作、消融曲線與完整實驗對照表。</span><span class="en">Supplementary equations, algorithm listings, ablation curves, and detailed tables.</span></p>
+</div>
+
+<section id="backup-eqs">
+<h2><span class="no">B1</span><span class="zh">補充公式與演算法實作（式 1、2′、4、Out、ANN、Algorithm 1 與超網路）</span><span class="en">Supplementary Equations &amp; Algorithm (Eqs. 1, 2′, 4, Out, ANN, Algorithm 1 &amp; HN)</span><span class="who p2">威辰</span></h2>
+<p class="chapter-lead"><span class="zh">此區收錄動態分詞形式化定義式 (1)、跨語言相對縮減比例 (2′)、Encoder 訓練期均勻抽樣式 (4)、輸出層 Softmax、ScaNN 近似公式 (ANN)，以及 Algorithm 1 與超網路對照。</span><span class="en">Covers problem formulation Eq. (1), reduction ratio Eq. (2′), Eq. (4), output softmax, ANN approximation, Algorithm 1, and HN vs. FVT comparison.</span></p>
+
+<!-- ===== Eq (1) ===== -->
+<div class="eqx">
+  <div class="hd"><span class="n">(1)</span><span class="t"><span class="zh">動態分詞定義：將靜態切分更新為動態切分</span><span class="en">Problem Formulation: Updating Static Segmentation to Dynamic Segmentation</span></span><span class="where"><span class="zh">論文 §3</span><span class="en">paper §3</span></span></div>
+  <div class="formula"><span class="m"><span class="sy c3">T<sub>new</sub>(𝒟)</span> = <span class="sy c2">𝒰</span>( <span class="sy c1">T<sub>init</sub></span>( <span class="sy c4">𝒟</span> ) )</span></div>
+  <div class="body">
+    <table class="symtab">
+      <tr><th><span class="zh">符號</span><span class="en">Symbol</span></th><th><span class="zh">定義</span><span class="en">Definition</span></th><th><span class="zh">範例</span><span class="en">Example</span></th></tr>
+      <tr><td><span class="m sy c4">𝒟</span></td><td><span class="zh">待處理文本資料（實作上為單一批次 <span class="m">𝒟<sub>batch</sub></span>）</span><span class="en">Input text data (applied per batch <span class="m">𝒟<sub>batch</sub></span>)</span></td><td><span class="zh">S1、S2 兩句</span><span class="en">sentences S1, S2</span></td></tr>
+      <tr><td><span class="m sy c1">T<sub>init</sub></span></td><td><span class="zh">預訓練階段固定的原始子詞分詞函數</span><span class="en">Initial static subword tokenization function fixed at pretraining</span></td><td><span class="zh">Mistral / XLM-R BPE</span><span class="en">BPE of Mistral / XLM-R</span></td></tr>
+      <tr><td><span class="m sy c2">𝒰</span></td><td><span class="zh"><b>更新函數</b>：壓縮詞元序列的轉換規則（批次內 BPE 合併，見核心式 2）</span><span class="en"><b>Update function</b>: sequence-compacting rule (in-batch BPE merging, Eq. 2)</span></td><td><span class="zh">合併最高頻相鄰詞元對</span><span class="en">merge most frequent adjacent pair</span></td></tr>
+      <tr><td><span class="m sy c3">T<sub>new</sub>(𝒟)</span></td><td><span class="zh">經更新函數轉換後的動態詞元序列</span><span class="en">Updated, compressed token sequence</span></td><td><span class="zh">replayed replay ‖ replayed plays</span><span class="en">replayed replay ‖ replayed plays</span></td></tr>
+    </table>
+    <div class="wq">
+      <div class="why"><span class="lb"><span class="zh">設計動機</span><span class="en">Rationale</span></span><span class="zh">靜態分詞函數 <span class="m">T</span> 在預訓練後便永久凍結。為了在不重訓模型的前提下依輸入調整詞元邊界，必須將切分更新定義為<b>獨立於模型參數</b>的顯式步驟。</span><span class="en">In static tokenization, <span class="m">T</span> remains frozen post-pretraining. To adapt boundaries per input without retraining, segmentation updates must be formalized as a step <b>independent of model weights</b>.</span></div>
+      <div class="use"><span class="lb"><span class="zh">計算用途</span><span class="en">Computational Role</span></span><span class="zh">輸出壓縮後的詞元序列 <span class="m">T<sub>new</sub>(𝒟)</span>，作為式 (3) 超網路預測嵌入向量的輸入。</span><span class="en">Produces the compacted token sequence <span class="m">T<sub>new</sub>(𝒟)</span> passed to Eq. (3) for embedding prediction.</span></div>
+    </div>
+  </div>
+<div class="exw" data-ex="(1)"><div class="lb"><span class="zh">分步推導：將構造批次代入式 (1)</span><span class="en">Stepwise Evaluation: Applying Eq. (1) to the Constructed Batch</span></div><div class="subst"><div class="lhs"><span class="m">𝒟</span></div><div class="eqs">=</div><div class="rhs"><span class="zh">原始文本：S1「replayed replay」、S2「replayed plays」</span><span class="en">raw text: S1 “replayed replay”, S2 “replayed plays”</span></div><div class="res"><span class="zh">2 句</span><span class="en">2 sent.</span></div></div><div class="subst"><div class="lhs"><span class="m">T<sub>init</sub>(𝒟)</span></div><div class="eqs">=</div><div class="rhs"><div class="toks"><span class="w"><span class="tk">re</span><span class="tk">play</span><span class="tk">ed</span></span><span class="w"><span class="tk">re</span><span class="tk">play</span></span><span style="color:#9aa5b1;font-weight:700;margin:0 2px">‖</span><span class="w"><span class="tk">re</span><span class="tk">play</span><span class="tk">ed</span></span><span class="w"><span class="tk">play</span><span class="tk">s</span></span></div></div><div class="res"><span class="zh">10 個詞元</span><span class="en">10 tokens</span></div></div><div class="subst"><div class="lhs"><span class="m">T<sub>new</sub>(𝒟)</span></div><div class="eqs">=</div><div class="rhs"><div class="toks"><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:#9aa5b1;font-weight:700;margin:0 2px">‖</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">plays</span></span></div></div><div class="res"><span class="zh">4 個詞元</span><span class="en">4 tokens</span></div></div></div>
+</div>
+
+<!-- ===== Eq (2') ===== -->
+<div class="eqx">
+  <div class="hd"><span class="n">(2′)</span><span class="t"><span class="zh">相對序列縮減比例：跨語言一致化選取 m 的指標</span><span class="en">Relative Sequence Reduction Ratio: Normalizing m Across Languages</span></span><span class="where"><span class="zh">論文 §4.1 以文字定義，此處符號化呈現</span><span class="en">defined textually in §4.1; formalized here</span></span></div>
+  <div class="formula"><span class="m">r = <span style="display:inline-block;vertical-align:middle;text-align:center;line-height:1.35"><span style="display:block;border-bottom:1.5px solid #1b1f24;padding:0 6px"><span class="sy c1">|T<sub>init</sub>(𝒟)|</span> − <span class="sy c3">|T<sub>new</sub>(𝒟)|</span></span><span style="display:block;padding:0 6px"><span class="sy c1">|T<sub>init</sub>(𝒟)|</span> − <span class="sy c5">#words(𝒟)</span></span></span> × 100%</span></div>
+  <div class="body">
+    <table class="symtab">
+      <tr><th><span class="zh">項目</span><span class="en">Term</span></th><th><span class="zh">定義</span><span class="en">Definition</span></th><th><span class="zh">範例</span><span class="en">Example</span></th></tr>
+      <tr><td><span class="zh">分子</span><span class="en">numerator</span></td><td><span class="zh">實際縮減的詞元數量</span><span class="en">Tokens eliminated by merging</span></td><td>10 − 5 = 5</td></tr>
+      <tr><td><span class="zh">分母</span><span class="en">denominator</span></td><td><span class="zh">最大可縮減詞元數（達詞級切分的上限差值）</span><span class="en">Maximum reducible tokens (down to word count)</span></td><td>10 − 4 = 6</td></tr>
+      <tr><td><span class="m">r</span></td><td><span class="zh">相對縮減百分比（0% = 原始子詞；100% = 詞級切分）</span><span class="en">Relative reduction percentage (0% = subwords; 100% = word level)</span></td><td>5 / 6 ≈ 83%</td></tr>
+    </table>
+    <div class="wq">
+      <div class="why"><span class="lb"><span class="zh">設計動機</span><span class="en">Rationale</span></span><span class="zh">英文 XNLI 達 100% 縮減約需 140 次，土耳其文則需 250 次。採用相對比例才能跨語言對齊。</span><span class="en">English XNLI needs ~140 merges vs. 250 for Turkish at word level; ratio normalization aligns languages.</span></div>
+      <div class="use"><span class="lb"><span class="zh">計算用途</span><span class="en">Computational Role</span></span><span class="zh">逐批次選取達成目標比例的 <span class="m">m</span>（XNLI 50%，UNER 75%），並作為 Figure 2–4 的橫軸。</span><span class="en">Selects per-batch <span class="m">m</span> for target ratios and defines the x-axis of Figures 2–4.</span></div>
+    </div>
+  </div>
+<div class="exw" data-ex="(2′)"><div class="lb"><span class="zh">分步推導：各合併次數 m 對應的相對縮減比例 r</span><span class="en">Stepwise Evaluation: Reduction Ratio r for Each Merge Count m</span></div><div class="cols"><div><table><tr><th><span class="m">m</span></th><th><span class="m">|T<sub>new</sub>|</span></th><th><span class="zh">計算過程</span><span class="en">calculation</span></th><th><span class="m">r</span></th></tr><tr><td>0</td><td>10</td><td>(10 − 10) / (10 − 4) = 0 / 6</td><td><b>0%</b></td></tr><tr><td>1</td><td>7</td><td>(10 − 7) / (10 − 4) = 3 / 6</td><td><b>50%</b></td></tr><tr><td>2</td><td>5</td><td>(10 − 5) / (10 − 4) = 5 / 6</td><td><b>83%</b></td></tr><tr><td>3</td><td>4</td><td>(10 − 4) / (10 − 4) = 6 / 6</td><td><b>100%</b></td></tr></table></div><figure style="margin:0"><div class="chart" data-spec='{"kind": "line", "height": 200, "mr": 20, "xLabel": {"zh": "合併次數 m", "en": "merges m"}, "yLabel": "r (%)", "yMin": 0, "yMax": 100, "xMin": 0, "xMax": 3, "xTicks": [0, 1, 2, 3], "pointLabels": true, "unit": "%", "decimals": 0, "series": [{"name": "r", "color": "s1", "points": [[0, 0], [1, 50], [2, 83], [3, 100]]}]}'></div><figcaption><span class="zh">構造範例：r 隨 m 單調遞增；m = m<sub>max</sub> 時 r = 100%</span><span class="en">Constructed example: r increases with m; r = 100% at m = m<sub>max</sub></span></figcaption></figure></div></div>
+</div>
+
+<!-- ===== Eq (4) ===== -->
+<div class="eqx">
+  <div class="hd"><span class="n">(4)</span><span class="t"><span class="zh">隨機粒度抽樣：提升 Encoder 適配器的粒度強健性</span><span class="en">Stochastic Granularity Sampling for Encoder LoRA Adaptation</span></span><span class="where"><span class="zh">論文 §4.1 · 僅用於 Encoder LoRA 訓練</span><span class="en">paper §4.1 · encoder LoRA training only</span></span></div>
+  <div class="formula"><span class="m"><span class="sy c2">𝒰</span>( <span class="sy c1">T<sub>init</sub>(𝒟<sub>batch</sub>)</span>, <span class="sy c4">m</span> ),　<span class="sy c4">m</span> ∼ <span class="sy c5">U</span>( 0, <span class="sy c3">m<sub>max</sub></span> )</span></div>
+  <div class="body">
+    <table class="symtab">
+      <tr><th><span class="zh">符號</span><span class="en">Symbol</span></th><th><span class="zh">定義</span><span class="en">Definition</span></th><th><span class="zh">範例</span><span class="en">Example</span></th></tr>
+      <tr><td><span class="m sy c4">m</span> ∼</td><td><span class="zh"><b>逐批次抽樣</b>：每個訓練批次僅抽樣單一 <span class="m">m</span> 值</span><span class="en"><b>Per-batch sampling</b>: one <span class="m">m</span> sampled per batch</span></td><td><span class="zh">batch 1 → 1，batch 2 → 3</span><span class="en">batch 1 → 1, batch 2 → 3</span></td></tr>
+      <tr><td><span class="m sy c5">U</span>(0, ·)</td><td><span class="zh">離散均勻分佈（<span class="m">0</span> 至 <span class="m">m<sub>max</sub></span> 等機率）；不同於 <span class="m">𝒰</span></span><span class="en">Discrete uniform over [0, <span class="m">m<sub>max</sub></span>]; distinct from <span class="m">𝒰</span></span></td><td>—</td></tr>
+      <tr><td><span class="m sy c3">m<sub>max</sub></span></td><td><span class="zh">達詞級切分所需的合併次數上限</span><span class="en">Merge count yielding word-level segmentation</span></td><td><span class="zh">構造範例 = 3</span><span class="en">constructed = 3</span></td></tr>
+    </table>
+    <div class="wq">
+      <div class="why"><span class="lb"><span class="zh">設計動機</span><span class="en">Rationale</span></span><span class="zh">讓適配器遍歷「子詞級到詞級」的所有粒度，增強推論階段對任意 <span class="m">m</span> 的強健性。</span><span class="en">Exposes the adapter to the full subword-to-word granularity spectrum.</span></div>
+      <div class="use"><span class="lb"><span class="zh">計算用途</span><span class="en">Computational Role</span></span><span class="zh">均勻抽樣在英文（同領域）表現最佳；固定比例則於跨語言遷移較優。</span><span class="en">Strongest on in-domain English, whereas fixed reduction yields stronger cross-lingual transfer.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Output Softmax ===== -->
+<div class="eqx">
+  <div class="hd"><span class="n">Out</span><span class="t"><span class="zh">輸出層 Softmax：由隱藏狀態計算詞表機率分佈</span><span class="en">Output Softmax: Computing Next-Token Probabilities over Vocabulary</span></span><span class="where"><span class="zh">Figure 1 頂端／附錄 C（論文未編號）</span><span class="en">Fig. 1 &amp; App. C (unnumbered in paper)</span></span></div>
+  <div class="formula"><span class="m"><span class="sy c3">p<sub>k</sub></span> = softmax( <span class="sy c1">h<sub>k</sub></span> · <span class="sy c2">E<sub>ϕ<sub>out</sub></sub></span><sup>⊤</sup> )</span></div>
+  <div class="body">
+    <table class="symtab">
+      <tr><th><span class="zh">符號</span><span class="en">Symbol</span></th><th><span class="zh">定義</span><span class="en">Definition</span></th><th><span class="zh">維度</span><span class="en">Shape</span></th></tr>
+      <tr><td><span class="m sy c1">h<sub>k</sub></span></td><td><span class="zh">語言模型在位置 <span class="m">k</span> 的末層隱藏狀態</span><span class="en">LM final-layer hidden state at position <span class="m">k</span></span></td><td><span class="m">d</span></td></tr>
+      <tr><td><span class="m sy c2">E<sub>ϕ<sub>out</sub></sub></span></td><td><span class="zh">輸出嵌入矩陣（每列對應一候選詞元）</span><span class="en">Output embedding matrix (one row per candidate token)</span></td><td><span class="m">|𝒱| × d</span></td></tr>
+      <tr><td><span class="m sy c3">p<sub>k</sub></span></td><td><span class="zh">經 Softmax 歸一化後的下一詞元機率分佈</span><span class="en">Normalized next-token probability distribution</span></td><td><span class="m">|𝒱|</span></td></tr>
+    </table>
+    <div class="wq">
+      <div class="why"><span class="lb"><span class="zh">設計動機</span><span class="en">Rationale</span></span><span class="zh">當動態詞表無界時全域 Softmax 計算不可行，引出 §5 的 1M 詞表 + ScaNN 近似解法。</span><span class="en">Exact softmax over an unbounded dynamic vocabulary is intractable, motivating §5's 1M + ScaNN design.</span></div>
+      <div class="use"><span class="lb"><span class="zh">計算用途</span><span class="en">Computational Role</span></span><span class="zh">Prefill／Scoring 僅對原始詞表 <span class="m">𝒱<sub>init</sub></span> 計分；生成則限縮於 ScaNN 檢索出的 10 個候選。</span><span class="en">Prefill/scoring evaluates over static <span class="m">𝒱<sub>init</sub></span>; generation restricts softmax to 10 ScaNN candidates.</span></div>
+    </div>
+  </div>
+<div class="exw" data-ex="Out"><div class="lb"><span class="zh">分步推導：MMLU 四選一題目條件機率計分</span><span class="en">Stepwise Evaluation: Scoring a 4-Choice MMLU Prompt</span> <span class="tag"><span class="zh">示意</span><span class="en">illustrative</span></span></div><figure style="margin:8px auto 0;max-width:560px"><div class="chart" data-spec='{"kind": "bar", "height": 200, "unit": "", "decimals": 2, "max": 1, "categories": ["A", "B", "C", "D"], "series": [{"name": "p", "color": "s1", "values": [0.65, 0.11, 0.05, 0.19]}]}'></div><figcaption><span class="zh">經 Softmax 歸一化的選項機率（示意數值，總和 = 1）</span><span class="en">Normalized candidate probabilities (illustrative values, sum = 1)</span></figcaption></figure></div>
+</div>
+
+<!-- ===== Eq (ANN) ===== -->
+<div class="eqx">
+ <div class="hd"><span class="n">ANN</span><span class="t"><span class="zh">生成輸出近似：僅對 ScaNN 檢索之 k 個候選計算 Softmax</span><span class="en">Decoding Approximation: Softmax Restricted to k ANN Candidates</span></span><span class="where"><span class="zh">附錄 C · Figure 6</span><span class="en">App. C · Fig. 6</span></span></div>
+ <div class="formula"><span class="m"><span class="sy c3">p</span> = softmax( <span class="sy c1">h</span> · <span class="sy c2">E<sub>ϕ<sub>out</sub></sub></span>( <span class="sy c4">ℐ<sub>k</sub>(h)</span> )<sup>⊤</sup> )</span></div>
+ <div class="body">
+  <table class="symtab">
+   <tr><th><span class="zh">符號</span><span class="en">Symbol</span></th><th><span class="zh">定義</span><span class="en">Definition</span></th><th><span class="zh">維度</span><span class="en">Shape</span></th></tr>
+   <tr><td><span class="m sy c1">h</span></td><td><span class="zh">Mistral 當前位置的末層隱藏狀態</span><span class="en">Mistral final hidden state at current step</span></td><td><span class="m">d</span></td></tr>
+   <tr><td><span class="m sy c4">ℐ<sub>k</sub>(h)</span></td><td><span class="zh">ScaNN 索引 <span class="m">ℐ</span> 依內積相似度檢索最鄰近的 <span class="m">k</span> 個詞元</span><span class="en">Top-<span class="m">k</span> nearest tokens retrieved by ScaNN index <span class="m">ℐ</span></span></td><td><span class="m">k</span> = 10</td></tr>
+   <tr><td><span class="m sy c2">E<sub>ϕ<sub>out</sub></sub>(·)</span></td><td><span class="zh">這 <span class="m">k</span> 個候選詞元的輸出嵌入（由 HN 預先生成並建立索引）</span><span class="en">Pre-indexed HN output embeddings for those candidates</span></td><td><span class="m">10 × d</span></td></tr>
+   <tr><td><span class="m sy c3">p</span></td><td><span class="zh">在 10 個候選詞元上歸一化後的抽樣機率分佈</span><span class="en">Normalized sampling distribution over the 10 candidates</span></td><td>10</td></tr>
+  </table>
+  <div class="wq">
+   <div class="why"><span class="lb"><span class="zh">設計動機</span><span class="en">Rationale</span></span><span class="zh">在每一步生成對完整的 1M × <span class="m">d</span> 輸出矩陣計算內積與 Softmax 成本過高，會形成嚴重的推論瓶頸。</span><span class="en">Computing dot products and softmax over the full 1M × <span class="m">d</span> matrix at every decoding step creates an acute computational bottleneck.</span></div>
+   <div class="use"><span class="lb"><span class="zh">計算用途</span><span class="en">Computational Role</span></span><span class="zh">將 1,000,000 次內積壓縮為 10 次內積 + 1 次 ANN 查詢，維持語言模型參數量不變。</span><span class="en">Reduces 1,000,000 dot products to 10 plus 1 ANN query with unchanged LM backbone parameters.</span></div>
+  </div>
+ </div>
+<div class="exw" data-ex="ANN"><div class="lb"><span class="zh">分步推導：下一詞元的檢索與 Softmax 抽樣</span><span class="en">Stepwise Evaluation: ANN Candidate Retrieval and Softmax Sampling</span> <span class="tag"><span class="zh">示意</span><span class="en">illustrative</span></span></div><div><div class="subst"><div class="lhs"><span class="zh">輸入前綴</span><span class="en">input</span></div><div class="eqs">=</div><div class="rhs"><div class="toks"><span class="w"><span class="tk">The</span></span><span class="w"><span class="tk">cat</span></span><span class="w"><span class="tk">sat</span></span><span class="w"><span class="tk">on</span></span><span class="w"><span class="tk">the</span></span></div></div><div class="res"></div></div><div class="subst"><div class="lhs"><span class="m">ℐ<sub>10</sub>(h)</span></div><div class="eqs">=</div><div class="rhs"><div class="toks"><span class="tk new">mat</span><span class="tk new">floor</span><span class="tk new">sofa</span><span class="tk new">bed</span><span class="tk new">chair</span><span class="tk new">couch</span><span class="tk new">rug</span><span class="tk new">ground</span><span class="tk new">table</span><span class="tk new">roof</span></div></div><div class="res">10</div></div><div class="subst"><div class="lhs"><span class="m">softmax</span></div><div class="eqs">=</div><div class="rhs"><span class="zh">僅對 10 個檢索候選計算內積並歸一化 → 輸出 <b>mat</b></span><span class="en">normalize over 10 candidates and sample <b>mat</b></span></div><div class="res">mat</div></div></div><figure style="margin:8px auto 0;max-width:560px"><div class="chart" data-spec='{"kind": "hbar", "unit": "", "decimals": 2, "max": 0.5, "labelWidth": 70, "rowHeight": 20, "color": "s1", "rows": [{"label": "mat", "value": 0.41, "color": "s2", "bold": true}, {"label": "floor", "value": 0.18}, {"label": "sofa", "value": 0.12}, {"label": "bed", "value": 0.08}, {"label": "chair", "value": 0.06}, {"label": "couch", "value": 0.05}, {"label": "rug", "value": 0.04}, {"label": "ground", "value": 0.03}, {"label": "table", "value": 0.02}, {"label": "roof", "value": 0.01}]}'></div><figcaption><span class="zh">10 個候選詞元的機率分佈（示意數值）</span><span class="en">Probability distribution across 10 candidates (illustrative)</span></figcaption></figure></div>
+</div>
+
+<!-- ===== Algorithm 1 ===== -->
+<h3><span class="zh">Algorithm 1：批次內 BPE 壓縮演算法實作（附錄 A）</span><span class="en">Algorithm 1: In-Batch BPE Compression (Appendix A)</span></h3>
+<div class="grid2" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
+  <pre class="code" style="margin:0">procedure ApplyDynamicTokenization(batch, m)
+  <span class="cm"># <span class="zh">batch = T_init(D_batch)，初始子詞序列</span><span class="en">batch = T_init(D_batch), initial subwords</span></span>
+  for i ← 1 to m do
+    pairFreqs ← ComputePairFreqs(batch)
+    <span class="cm"># <span class="zh">僅統計同預分詞單元內的相鄰對</span><span class="en">count within-word pairs only</span></span>
+    bestPair ← GetMostFrequentPair(pairFreqs)
+    apply bestPair merge to batch  <span class="cm"># <span class="zh">套用於批次內所有出現位置</span><span class="en">apply globally in batch</span></span>
+  end for
+  return batch   <span class="cm"># = T_new(D_batch)</span></pre>
+  <div class="cards" style="grid-template-columns:1fr 1fr; margin:0">
+    <div class="card good"><div class="ic"><span class="zh">即用即釋</span><span class="en">Transient</span></div><div class="h"><span class="zh">無需儲存合併規則</span><span class="en">No Merge Table Stored</span></div><p><span class="zh">合併規則僅在單批推論期間有效，結束即釋放</span><span class="en">Rules remain local to a single batch</span></p></div>
+    <div class="card"><div class="ic"><span class="zh">詞界約束</span><span class="en">Boundary</span></div><div class="h"><span class="zh">嚴禁跨越詞界</span><span class="en">Within-Word Constraint</span></div><p><span class="zh">不同預分詞單元之間禁止合併</span><span class="en">Tokens across pre-tokens never merge</span></p></div>
+    <div class="card"><div class="ic"><span class="zh">粒度控制</span><span class="en">Control</span></div><div class="h"><span class="zh">以 m 調節粒度</span><span class="en">Granularity Control</span></div><p><span class="m">m = 0</span> <span class="zh">子詞 … </span><span class="en">subword … </span><span class="m">m<sub>max</sub></span> <span class="zh">詞級</span><span class="en">word level</span></p></div>
+    <div class="card warn"><div class="ic"><span class="zh">壓縮規模</span><span class="en">Scale</span></div><div class="h"><span class="zh">100% 縮減上限</span><span class="en">100% Reduction Bound</span></div><p><span class="zh">XNLI：EN 約 140 次，TR 約 250 次</span><span class="en">XNLI: ~140 (EN) vs. 250 (TR)</span></p></div>
+  </div>
+</div>
+<details class="paperfig"><summary><span class="zh">論文原圖：Algorithm 1</span><span class="en">Original Paper Figure: Algorithm 1</span></summary>
+<figure><img src="figs/alg1.png" alt="Algorithm 1" style="width:82%"><figcaption><span class="zh">Algorithm 1（附錄 A, p.14）</span><span class="en">Algorithm 1 (Appendix A, p.14)</span></figcaption></figure></details>
+
+<!-- ===== HN vs FVT ===== -->
+<h3><span class="zh">超網路（HN）與子詞平均啟發式（FVT）效能對照</span><span class="en">Hypernetwork vs. Subword Mean (FVT) Comparison</span></h3>
+<div class="grid2" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-items:center">
+  <figure style="margin:0">
+    <div class="chart" data-spec='{"kind":"dot","min":50,"max":80,"unit":"","decimals":1,"labelWidth":130,"rowHeight":40,"series":[{"name":"HN","color":"s1"},{"name":{"zh":"FVT（子詞平均）","en":"FVT (subword mean)"},"color":"base"}],"rows":[{"label":{"zh":"XNLI 準確率","en":"XNLI accuracy"},"values":[71.1,68.2]},{"label":"UNER F1","values":[74.6,56.3],"bold":true}]}'></div>
+    <figcaption><span class="zh">詞級切分下的平均效能（Table 2–3 設定 3 與 4）</span><span class="en">Mean scores under word-level segmentation (Tables 2–3, settings 3 vs. 4)</span></figcaption>
+  </figure>
+  <div class="note"><ul>
+    <li><span class="zh">UNER 差距達 18.3 分：序列標註任務對詞元表徵品質高度敏感</span><span class="en">18.3-point UNER gap: token-level NER requires accurate embeddings</span></li>
+    <li><span class="zh">FVT 僅計算子詞均值；超網路（HN）執行經學習的語意組合</span><span class="en">FVT computes an unweighted mean; HN learns compositional semantics</span></li>
+  </ul></div>
+</div>
+</section>
+
+<section id="backup-exp">
+<h2><span class="no">B2</span><span class="zh">完整圖表、既有方法比較與延伸實驗剖析</span><span class="en">Extended Figures, Baseline Comparisons &amp; Ablation Details</span><span style="margin-left:auto;display:flex;gap:6px"><span class="who p1">哲瑋</span><span class="who p2">威辰</span><span class="who p3">淯蔚</span></span></h2>
+<p class="chapter-lead"><span class="zh">彙整既有方法缺陷對照表、Table 1 跨語言示例、批次合併逐輪步驟圖、訓練抽樣策略曲線、Table 6 超參數與 Decoder 延伸消融分析。</span><span class="en">Consolidates the prior-work defect table, Table 1 chips, step-by-step merging curves, training strategy charts, Table 6 hyperparameters, and decoder ablations.</span></p>
+
+<h3><span class="zh">B2.1 整體推論管線與既有方法缺點剖析（為何傳統方法不足？）</span><span class="en">B2.1 End-to-End Pipeline &amp; Why Prior Methods Fall Short</span><span class="who p1">哲瑋</span></h3>
+<p class="small"><span class="zh">既有方法主要卡在「<b>需擴張參數量或重訓整個模型</b>」與「<b>切分規則固定僵化、無法隨輸入批次動態調整</b>」兩大瓶頸；下表以 <span class="n">✗</span> 標出各既有方法未能同時滿足的缺口。</span><span class="en">Prior approaches fail to simultaneously eliminate backbone retraining/embedding bloat and enable input-adaptive segmentation (<span class="n">✗</span> marks unmet requirements).</span></p>
+<div class="flow">
+  <div class="node"><b><span class="zh">輸入文本</span><span class="en">Input Text</span></b><span class="s"><span class="zh">單一輸入批次</span><span class="en">single batch</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-tok"><span class="step-no">1</span><b><span class="zh">原始分詞器</span><span class="en">Original Tokenizer</span></b><span class="s"><span class="zh">切分為標準子詞</span><span class="en">initial subwords</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-tok"><span class="step-no">2</span><b><span class="zh">批次內合併</span><span class="en">In-Batch Merging</span></b><span class="s"><span class="zh">執行 m 次合併・不跨詞</span><span class="en">m merges, within-word</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-hn"><span class="step-no">3</span><b>Hypernetwork</b><span class="s"><span class="zh">逐詞元生成嵌入</span><span class="en">per-token embedding</span></span><span class="badge frozen"><span class="zh">凍結</span><span class="en">frozen</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-model"><span class="step-no">4</span><b><span class="zh">原始語言模型</span><span class="en">Pretrained LM</span></b><span class="s"><span class="zh">骨幹權重不變</span><span class="en">backbone unchanged</span></span><span class="badge frozen"><span class="zh">凍結</span><span class="en">frozen</span></span></div>
+  <div class="arr"></div>
+  <div class="node c-out"><b><span class="zh">模型輸出</span><span class="en">Output</span></b><span class="s"><span class="zh">logits・KV cache</span><span class="en">logits, KV cache</span></span></div>
+</div>
+<figure style="margin-top:12px">
+<table>
+  <tr>
+    <th><span class="zh">方法</span><span class="en">Approach</span></th>
+    <th class="c"><span class="zh">縮短序列</span><span class="en">Shorter Sequences</span></th>
+    <th class="c"><span class="zh">免重預訓練 LM</span><span class="en">No LM Re-Pretraining</span></th>
+    <th class="c"><span class="zh">不擴張嵌入參數</span><span class="en">No Embedding Growth</span></th>
+    <th class="c"><span class="zh">依輸入動態調整</span><span class="en">Input-Adaptive</span></th>
+    <th class="c"><span class="zh">新詞元嵌入品質</span><span class="en">New-Token Embedding Quality</span></th>
+  </tr>
+  <tr>
+    <td class="k"><span class="zh">字元／位元組級</span><span class="en">Character / Byte-Level</span></td>
+    <td class="c"><span class="n">✗</span> <span class="small"><span class="zh">序列反而變長</span><span class="en">longer</span></span></td>
+    <td class="c"><span class="n">✗</span> <span class="small"><span class="zh">須整套重訓</span><span class="en">full retrain</span></span></td>
+    <td class="c"><span class="y">✓</span></td>
+    <td class="c"><span class="n">✗</span></td>
+    <td class="c">—</td>
+  </tr>
+  <tr>
+    <td class="k"><span class="zh">靜態詞表擴充</span><span class="en">Vocabulary Expansion</span></td>
+    <td class="c"><span class="y">✓</span></td>
+    <td class="c"><span class="p">△</span> <span class="small"><span class="zh">新詞須另行訓練</span><span class="en">retrain new emb.</span></span></td>
+    <td class="c"><span class="n">✗</span> <span class="small"><span class="zh">最高佔 93% 參數</span><span class="en">up to 93% params</span></span></td>
+    <td class="c"><span class="n">✗</span></td>
+    <td class="c"><span class="p">△</span></td>
+  </tr>
+  <tr>
+    <td class="k">FVT <span class="small"><span class="zh">（直接平均子詞）</span><span class="en">(subword mean)</span></span></td>
+    <td class="c"><span class="y">✓</span></td>
+    <td class="c"><span class="y">✓</span></td>
+    <td class="c"><span class="y">✓</span></td>
+    <td class="c">—</td>
+    <td class="c"><span class="n">✗</span> <span class="small">UNER F1 56.3</span></td>
+  </tr>
+  <tr>
+    <td class="k">ZeTT <span class="small">(Minixhofer et al. 2024)</span></td>
+    <td class="c"><span class="p">△</span></td>
+    <td class="c"><span class="y">✓</span></td>
+    <td class="c"><span class="p">△</span> <span class="small"><span class="zh">仍綁定固定目標詞表</span><span class="en">fixed target</span></span></td>
+    <td class="c"><span class="n">✗</span> <span class="small"><span class="zh">固定目標切分</span><span class="en">static target</span></span></td>
+    <td class="c"><span class="y">✓</span></td>
+  </tr>
+  <tr class="ours">
+    <td class="k"><span class="zh">動態分詞（本論文）</span><span class="en">Dynamic Tokenization (This Work)</span></td>
+    <td class="c"><span class="y">✓</span> <span class="small">−22.5% / −26.4%</span></td>
+    <td class="c"><span class="y">✓</span></td>
+    <td class="c"><span class="y">✓</span></td>
+    <td class="c"><span class="y">✓</span> <span class="small"><span class="zh">逐批次調整</span><span class="en">per batch</span></span></td>
+    <td class="c"><span class="y">✓</span> <span class="small">UNER F1 74.6</span></td>
+  </tr>
+</table>
+<figcaption><span class="zh">前人方法比較（依據 §1–2 與 Table 2–3）。✓ 具備 ／ △ 部分具備 ／ ✗ 不具備</span><span class="en">Comparison of tokenization paradigms (§1–2 &amp; Tables 2–3).</span></figcaption>
+</figure>
+
+<div class="panel" style="margin-top:12px">
+  <div class="ttl"><span class="zh">跨語言切分詳細對照（Table 1：英文 vs. 史瓦希利語）</span><span class="en">Cross-Lingual Tokenization Comparison (Table 1)</span></div>
+  <div class="tok-line"><div class="lab"><span class="zh">英文・子詞級</span><span class="en">English · subword</span></div>
+    <div class="toks"><span class="w"><span class="tk">A</span></span><span class="w"><span class="tk">sub</span><span class="tk">stantial</span></span><span class="w"><span class="tk">im</span><span class="tk">prove</span><span class="tk">ment</span></span><span class="w"><span class="tk">fosters</span></span><span class="w"><span class="tk">further</span></span><span class="w"><span class="tk">im</span><span class="tk">prove</span><span class="tk">ment</span><span class="tk">s</span></span></div>
+    <div class="cnt">12</div></div>
+  <div class="tok-line"><div class="lab"><span class="zh">英文・詞級（4 次）</span><span class="en">English · word (4 merges)</span></div>
+    <div class="toks"><span class="w"><span class="tk">A</span></span><span class="w"><span class="tk new">substantial</span></span><span class="w"><span class="tk new">improvement</span></span><span class="w"><span class="tk">fosters</span></span><span class="w"><span class="tk">further</span></span><span class="w"><span class="tk new">improvements</span></span></div>
+    <div class="cnt">6 <span class="small">50%</span></div></div>
+  <div class="tok-line"><div class="lab"><span class="zh">史瓦希利語・子詞級</span><span class="en">Swahili · subword</span></div>
+    <div class="toks"><span class="w"><span class="tk">U</span><span class="tk hot">bor</span><span class="tk hot">esh</span><span class="tk">aj</span><span class="tk">i</span></span><span class="w"><span class="tk">mk</span><span class="tk">ub</span><span class="tk">wa</span></span><span class="w"><span class="tk">una</span><span class="tk">ku</span><span class="tk">za</span></span><span class="w"><span class="tk">u</span><span class="tk hot">bor</span><span class="tk hot">esh</span><span class="tk">aj</span><span class="tk">i</span></span><span class="w"><span class="tk">za</span><span class="tk">idi</span></span></div>
+    <div class="cnt">18</div></div>
+  <div class="tok-line"><div class="lab"><span class="zh">史瓦希利語・詞級（11 次）</span><span class="en">Swahili · word (11 merges)</span></div>
+    <div class="toks"><span class="w"><span class="tk new">Uboreshaji</span></span><span class="w"><span class="tk new">mkubwa</span></span><span class="w"><span class="tk new">unakuza</span></span><span class="w"><span class="tk new">uboreshaji</span></span><span class="w"><span class="tk new">zaidi</span></span></div>
+    <div class="cnt">5 <span class="small">28%</span></div></div>
+</div>
+<details class="paperfig"><summary><span class="zh">論文原圖：Table 1</span><span class="en">Original Paper Figure: Table 1</span></summary>
+<figure><img src="figs/table1.png" alt="Table 1: static vs dynamic tokenization, English and Swahili"><figcaption><span class="zh">Table 1：「/」標示子詞邊界；藍色詞元的嵌入向量由超網路生成</span><span class="en">Table 1: “/” denotes subword boundaries; blue tokens receive hypernetwork embeddings</span></figcaption></figure></details>
+
+<h3><span class="zh">B2.2 批次合併逐輪演進曲線與詞級壓縮上界</span><span class="en">B2.2 Stepwise Merging Curve &amp; Word-Level Compression Bound</span><span class="who p1">哲瑋</span></h3>
+<div class="panel" style="padding:8px 14px">
+    <div class="tok-line" style="grid-template-columns:150px 1fr 44px"><div class="lab">m = 0<br><span class="small" style="font-weight:400"><span class="zh">合併 re·play（×3）</span><span class="en">merge re·play (×3)</span></span></div>
+      <div class="toks" style="column-gap:16px"><span class="small">S1</span><span class="w"><span class="tk hot">re</span><span class="tk hot">play</span><span class="tk">ed</span></span><span class="w"><span class="tk hot">re</span><span class="tk hot">play</span></span><span style="color:var(--muted); font-weight:700">‖</span><span class="small">S2</span><span class="w"><span class="tk hot">re</span><span class="tk hot">play</span><span class="tk">ed</span></span><span class="w"><span class="tk">play</span><span class="tk">s</span></span></div>
+      <div class="cnt">10</div></div>
+    <div class="tok-line" style="grid-template-columns:150px 1fr 44px"><div class="lab">m = 1<br><span class="small" style="font-weight:400"><span class="zh">合併 replay·ed（×2）</span><span class="en">merge replay·ed (×2)</span></span></div>
+      <div class="toks" style="column-gap:16px"><span class="small">S1</span><span class="w"><span class="tk hot">replay</span><span class="tk hot">ed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:var(--muted); font-weight:700">‖</span><span class="small">S2</span><span class="w"><span class="tk hot">replay</span><span class="tk hot">ed</span></span><span class="w"><span class="tk">play</span><span class="tk">s</span></span></div>
+      <div class="cnt">7</div></div>
+    <div class="tok-line" style="grid-template-columns:150px 1fr 44px"><div class="lab">m = 2<br><span class="small" style="font-weight:400"><span class="zh">合併 play·s（×1）</span><span class="en">merge play·s (×1)</span></span></div>
+      <div class="toks" style="column-gap:16px"><span class="small">S1</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:var(--muted); font-weight:700">‖</span><span class="small">S2</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk hot">play</span><span class="tk hot">s</span></span></div>
+      <div class="cnt">5</div></div>
+    <div class="tok-line" style="grid-template-columns:150px 1fr 44px"><div class="lab">m = 3 = m<sub>max</sub><br><span class="small" style="font-weight:400"><span class="zh">達詞級上限，終止</span><span class="en">word-level bound, terminate</span></span></div>
+      <div class="toks" style="column-gap:16px"><span class="small">S1</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:var(--muted); font-weight:700">‖</span><span class="small">S2</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">plays</span></span></div>
+      <div class="cnt">4</div></div>
+</div>
+<div class="grid2" style="margin-top:12px">
+  <figure style="margin:0">
+    <div class="chart" data-spec='{"kind":"line","height":210,"mr":30,"xLabel":{"zh":"合併次數 m","en":"merges m"},"yLabel":"#tokens","yMin":0,"yMax":10,"xMin":0,"xMax":3,"xTicks":[0,1,2,3],"pointLabels":true,"series":[{"name":"","color":"s1","points":[[0,10],[1,7],[2,5],[3,4]]}]}'></div>
+    <figcaption><span class="zh">構造範例：隨著合併次數 m 增加，詞元總數遞減（10 → 7 → 5 → 4）</span><span class="en">Constructed example: token count reduction across m (10 → 7 → 5 → 4)</span></figcaption>
+  </figure>
+  <figure style="margin:0">
+    <div class="chart" data-spec='{"kind":"line","height":210,"mr":76,"xLabel":{"zh":"合併次數 m","en":"merges m"},"yLabel":"#tokens","yMin":0,"yMax":20,"xMin":0,"xMax":12,"xTicks":[0,1,2,4,11],"pointLabels":true,"series":[{"name":{"zh":"英文","en":"English"},"color":"s1","points":[[0,12],[1,10],[2,8],[4,6]]},{"name":{"zh":"史瓦希利語","en":"Swahili"},"color":"s2","points":[[0,18],[1,16],[2,14],[11,5]]}]}'></div>
+    <figcaption><span class="zh">Table 1：同一語句的詞元數隨合併次數變化；曲線終點對應詞級上界</span><span class="en">Table 1: Token count of a parallel sentence across merges; endpoints denote word-level bounds</span></figcaption>
+  </figure>
+</div>
+
+<h3><span class="zh">B2.3 LoRA 適配策略、超參數（Table 6）與 Decoder 前後綴計分</span><span class="en">B2.3 Merge-Count Sampling Curves, Table 6 &amp; Suffix Scoring</span><span class="who p2">威辰</span></h3>
+<div class="grid2">
+<div class="panel">
+<div class="ttl"><span class="zh">(1) 固定相對縮減比例</span><span class="en">(1) Predetermined Fixed Reduction</span></div>
+<div class="chart" data-spec='{"kind":"line","height":200,"mr":90,"xLabel":{"zh":"訓練批次（示意）","en":"training batch (illustrative)"},"yLabel":{"zh":"縮減 %","en":"reduction %"},"yMin":0,"yMax":100,"xMin":1,"xMax":8,"xTicks":[1,2,3,4,5,6,7,8],"unit":"%","series":[{"name":"UNER 75%","color":"s2","points":[[1,75],[2,75],[3,75],[4,75],[5,75],[6,75],[7,75],[8,75]]},{"name":"XNLI 50%","color":"s1","points":[[1,50],[2,50],[3,50],[4,50],[5,50],[6,50],[7,50],[8,50]]}]}'></div>
+</div>
+<div class="panel">
+<div class="ttl"><span class="zh">(2) 均勻分佈抽樣 m ∼ U(0, m<sub>max</sub>)</span><span class="en">(2) Uniform Stochastic Sampling m ∼ U(0, m<sub>max</sub>)</span></div>
+<div class="chart" data-spec='{"kind":"line","height":200,"mr":90,"xLabel":{"zh":"訓練批次（示意）","en":"training batch (illustrative)"},"yLabel":"m / m_max %","yMin":0,"yMax":100,"xMin":1,"xMax":8,"xTicks":[1,2,3,4,5,6,7,8],"unit":"%","series":[{"name":{"zh":"抽樣 m","en":"sampled m"},"color":"s3","points":[[1,18],[2,83],[3,41],[4,96],[5,9],[6,62],[7,74],[8,30]]}]}'></div>
+</div>
+</div>
+<details class="paperfig"><summary><span class="zh">LoRA 訓練超參數（Table 6）與前綴／後綴計分結構</span><span class="en">LoRA Hyperparameters (Table 6) &amp; Prefix/Suffix Scoring</span></summary>
+<figure>
+<table>
+<tr><th><span class="zh">超參數</span><span class="en">Hyperparameter</span></th><th><span class="zh">XNLI 任務適配器</span><span class="en">XNLI Task Adapter</span></th><th><span class="zh">XNLI 聯合動態適配器</span><span class="en">XNLI Joint Dynamic Adapter</span></th><th><span class="zh">UNER（兩類適配器）</span><span class="en">UNER (Both)</span></th></tr>
+<tr><td class="k">rank r / α</td><td>32 / 64</td><td>128 / 256</td><td>256 / 512</td></tr>
+<tr><td class="k">Epochs</td><td>10</td><td>{10, 15}</td><td>15</td></tr>
+<tr><td class="k">Learning rate</td><td>3×10<sup>−4</sup></td><td>1×10<sup>−4</sup></td><td>3×10<sup>−4</sup></td></tr>
+<tr><td class="k"><span class="zh">共用設定</span><span class="en">Shared</span></td><td colspan="3">dropout 0.3 · batch 32 · max len 128 · AdamW (β<sub>1</sub>=0.9, β<sub>2</sub>=0.999, ε=10<sup>−8</sup>) · linear, no warmup · weight decay 0 · bfloat16</td></tr>
+</table>
+<figcaption><span class="zh">資料來源：Table 6（附錄 B），於單張 NVIDIA RTX 4090（24 GB）執行。</span><span class="en">Source: Table 6 (Appendix B), executed on a single NVIDIA RTX 4090 (24 GB).</span></figcaption>
+</figure>
+<div class="panel" style="margin-top:8px">
+<div class="tok-line"><div class="lab"><span class="zh">Prefix · 動態切分</span><span class="en">Prefix · dynamic</span></div>
+ <div class="toks"><span class="w"><span class="tk new">This</span></span><span class="w"><span class="tk new">question</span></span><span class="w"><span class="tk new">refers</span></span><span class="w"><span class="tk">to</span></span><span class="w"><span class="tk">the</span></span><span class="w"><span class="tk">…</span></span><span class="w"><span class="tk new">Answer</span><span class="tk">:</span></span></div>
+ <div class="cnt">h</div></div>
+<div class="tok-line"><div class="lab"><span class="zh">Suffix · 原詞表</span><span class="en">Suffix · original</span></div>
+ <div class="toks"><span class="w"><span class="tk">A</span></span><span class="w"><span class="tk">B</span></span><span class="w"><span class="tk">C</span></span><span class="w"><span class="tk">D</span></span></div>
+ <div class="cnt">p(·|h)</div></div>
+</div>
+</details>
+
+<h3><span class="zh">B2.4 XNLI 散佈圖、UNER 曲線（Figure 3）與壓縮上界剖析（17% vs 6%）</span><span class="en">B2.4 XNLI Scatter, Figure 3 (UNER) &amp; Compression Ceiling Analysis</span><span class="who p3">淯蔚</span></h3>
+<figure>
+<div class="chart" data-spec='{"kind":"scatter","height":340,"xMin":-35,"xMax":0,"yMin":-6,"yMax":2,"xLabel":{"zh":"ΔLength（%，越左縮減越多）","en":"ΔLength (%, further left = greater reduction)"},"yLabel":"ΔAcc","xUnit":"%","points":[{"label":"ar","x":-31.4,"y":-3.8,"color":"bad"},{"label":"bg","x":-25.1,"y":-2.3,"dx":-6,"dy":20},{"label":"de","x":-22.8,"y":-2.6,"dx":9,"dy":10},{"label":"el","x":-33.2,"y":-2.7},{"label":"en","x":-14.7,"y":-1.6},{"label":"es","x":-17.3,"y":0.3,"color":"good","dx":9,"dy":10},{"label":"fr","x":-17.3,"y":-2.8},{"label":"hi","x":-21.8,"y":-2.1},{"label":"ru","x":-28.2,"y":-2.0,"dx":9,"dy":6},{"label":"sw","x":-28.4,"y":-1.9,"dx":-10,"dy":-2},{"label":"tr","x":-29.4,"y":-4.9,"color":"bad"},{"label":"ur","x":-17.5,"y":1.0,"color":"good","dx":9,"dy":-2},{"label":"vi","x":-5.9,"y":1.1,"color":"good"}]}'></div>
+<figcaption><span class="zh">Table 2：橫軸 ΔLength vs. 縱軸 ΔAcc（西班牙文 +0.3、烏爾都文 +1.0、越南文 +1.1 反而小幅上升）</span><span class="en">Table 2: ΔLength vs. ΔAcc per language.</span></figcaption>
+</figure>
+<div class="grid2" style="margin-top:12px">
+<figure>
+<div class="chart" data-spec='{"kind":"bar","height":250,"unit":"","decimals":1,"max":1000,"categories":[{"zh":"MMLU\n5 語言","en":"MMLU\n5 languages"},{"zh":"MT-Bench\n英文","en":"MT-Bench\nEnglish"}],"series":[{"name":{"zh":"0%（原分詞）","en":"0% (original)"},"color":"base","values":[905.9,804.4]},{"name":{"zh":"100%（詞級）","en":"100% (word level)"},"color":"s1","values":[598.1,692.0]}]}'></div>
+<figcaption><span class="zh">平均序列長度（詞元數），數據取自 Figure 4 圖說</span><span class="en">Mean sequence length (tokens), extracted from Figure 4 caption</span></figcaption>
+</figure>
+<figure>
+<div class="chart" data-spec='{"kind":"hbar","unit":"%","decimals":0,"max":40,"labelWidth":170,"rowHeight":50,"rows":[{"label":{"zh":"MMLU · 上限（100%）","en":"MMLU · ceiling (100%)"},"value":34.0,"color":"base"},{"label":{"zh":"MMLU · 40–50% 處","en":"MMLU · at 40–50%"},"value":17,"bold":true},{"label":{"zh":"MT-Bench · 上限（100%）","en":"MT-Bench · ceiling (100%)"},"value":14.0,"color":"base"},{"label":{"zh":"MT-Bench · 40–50% 處","en":"MT-Bench · at 40–50%"},"value":6,"bold":true}]}'></div>
+<figcaption><span class="zh">絕對縮減率（%）。MMLU 理論上限 34% vs. MT-Bench 英文 14%</span><span class="en">Absolute reduction (%): 34% ceiling on MMLU vs. 14% on MT-Bench English</span></figcaption>
+</figure>
+</div>
+<div class="box warn">
+<div class="t"><span class="zh">MT-Bench 基準分數釐清：7.3 與 7.54</span><span class="en">MT-Bench Baseline Clarification: 7.3 vs. 7.54</span></div>
+<div class="zh">Figure 4b 的 7.3 為<b>第一輪（Turn 1）</b>評分；Table 10 設定 (1) 的 7.54 為<b>雙輪平均（Turn 1 &amp; 2）</b>評分（附錄 C）。</div>
+<div class="en">Figure 4b reports 7.3 for <b>Turn 1 only</b>; Table 10 setting (1) reports 7.54 across <b>both turns</b> (Appendix C).</div>
+</div>
+<details class="paperfig"><summary><span class="zh">論文原圖：Figure 3（UNER F1 曲線）</span><span class="en">Original Paper Figure: Figure 3 (UNER F1 Curves)</span></summary>
+<figure><img src="figs/fig3.png" alt="Figure 3: UNER F1 vs. sequence reduction"><figcaption><span class="zh">Figure 3：UNER F1。(a) 5 個資料集平均（4 種語言）；(b) 英文。FVT 在 30% 後驟降至 56.3。</span><span class="en">Figure 3: UNER F1. (a) 5-treebank mean (4 languages); (b) English.</span></figcaption></figure></details>
+
+<h3><span class="zh">B2.5 1M 詞表生成消融（Table 7、9、10）、LRU 快取與未來方向</span><span class="en">B2.5 1M Vocabulary Ablations (Tables 7, 9, 10), LRU Cache &amp; Future Work</span><span class="who p3">淯蔚</span></h3>
+<div class="grid2">
+ <figure>
+  <div class="chart" data-spec='{"kind":"stack","unit":"","decimals":1,"max":70,"height":270,"mb":62,"categories":[{"zh":"(1) 原分詞\n原 emb · 32k\nΔLen 0%","en":"(1) orig. tok\norig. emb · 32k\nΔLen 0%"},{"zh":"(2) 原分詞\nHN emb · 32k\nΔLen 0%","en":"(2) orig. tok\nHN emb · 32k\nΔLen 0%"},{"zh":"(3) LP\nHN emb · 32k\nΔLen −1%","en":"(3) LP\nHN emb · 32k\nΔLen −1%"},{"zh":"(4) LP\nHN emb · 1M\nΔLen −13.6%","en":"(4) LP\nHN emb · 1M\nΔLen −13.6%"}],"series":[{"name":{"zh":"原始嵌入","en":"original embeddings"},"color":"base","values":[61.8,null,null,null]},{"name":{"zh":"HN 嵌入","en":"HN embeddings"},"color":"s1","values":[null,58.8,57.8,55.9]}]}'></div>
+  <figcaption><span class="zh">MMLU 英文準確率（%），Mistral-7B 5-shot（Table 9）</span><span class="en">MMLU English accuracy (%), Mistral-7B 5-shot (Table 9)</span></figcaption>
+ </figure>
+ <figure>
+  <div class="chart" data-spec='{"kind":"bar","unit":"","decimals":2,"max":8,"height":270,"mb":62,"categories":[{"zh":"(1)/(2)\n原分詞\n原 emb 32k","en":"(1)/(2)\norig. tok\norig. emb 32k"},{"zh":"(3)/(4)\n原分詞\nHN 32k","en":"(3)/(4)\norig. tok\nHN 32k"},{"zh":"(5)/(6)\nLP+HN\n32k","en":"(5)/(6)\nLP+HN\n32k"},{"zh":"(7)/(8)\nLP+HN 1M\nScaNN","en":"(7)/(8)\nLP+HN 1M\nScaNN"},{"zh":"(9)/(10)\nLP+HN 1M\n精確搜尋","en":"(9)/(10)\nLP+HN 1M\nexhaustive"}],"series":[{"name":{"zh":"無重複懲罰","en":"no repetition penalty"},"color":"base","values":[7.54,6.84,6.50,6.26,5.24]},{"name":{"zh":"penalty 1.1 + top-10 取樣","en":"penalty 1.1 + top-10 sampling"},"color":"s1","values":[7.46,7.10,6.92,6.64,6.53]}]}'></div>
+  <figcaption><span class="zh">MT-Bench 英文雙輪均分（Table 10）。ScaNN 近似檢索優於精確搜尋</span><span class="en">MT-Bench English two-turn mean (Table 10). ScaNN outperforms exhaustive search.</span></figcaption>
+ </figure>
+</div>
+<div class="panel" style="margin-top:12px">
+ <div class="ttl"><span class="zh">Table 7 規則衝突切分範例："ade"（採用 LP 取代串接 BPE 規則表）</span><span class="en">Table 7 Conflict Example: “ade” (LP vs. Concatenated Rules)</span></div>
+ <div class="tok-line"><div class="lab"><span class="zh">串接規則</span><span class="en">Concatenated</span></div>
+  <div class="toks"><span class="w"><span class="tk">a</span><span class="tk">d</span><span class="tk">e</span></span><span class="small">→</span><span class="w"><span class="tk">a</span><span class="tk hot">de</span></span><span class="n">✗</span><span class="small"><span class="zh">ade 雖在詞表中卻無法被切出</span><span class="en">ade unreachable due to R3 rule order</span></span></div><div class="cnt">2</div></div>
+ <div class="tok-line"><div class="lab"><span class="zh">LP（合併詞表）</span><span class="en">LP (Merged Vocab)</span></div>
+  <div class="toks"><span class="w"><span class="tk new">ade</span></span><span class="y">✓</span><span class="small"><span class="zh">直接匹配最長前綴</span><span class="en">matches longest prefix directly</span></span></div><div class="cnt">1</div></div>
+</div>
+<details class="paperfig"><summary><span class="zh">論文原圖：Figure 6、Table 7、Figure 5 與 Figure 7（LRU 快取）</span><span class="en">Original Paper Figures: Figure 6, Table 7, Figure 5 &amp; Figure 7</span></summary>
+<div class="grid2">
+<figure><img src="figs/fig6.png" alt="Figure 6"><figcaption><span class="zh">Figure 6：1M 擴充詞表 𝒱<sub>large</sub> 與 ANN 索引</span><span class="en">Figure 6: Expanded vocabulary 𝒱<sub>large</sub> &amp; ANN index</span></figcaption></figure>
+<figure><img src="figs/table7.png" alt="Table 7"><figcaption><span class="zh">Table 7：串接 BPE 合併規則衝突範例</span><span class="en">Table 7: Concatenating two BPE merge tables</span></figcaption></figure>
+<figure><img src="figs/fig5.png" alt="Figure 5"><figcaption><span class="zh">Figure 5：MMLU 5-shot 提示詞模板</span><span class="en">Figure 5: MMLU 5-shot prompt template</span></figcaption></figure>
+<figure><img src="figs/fig7.png" alt="Figure 7"><figcaption><span class="zh">Figure 7：LRU 快取減少每批次計算之唯一詞元數（≈200–330 → ≈50–150）</span><span class="en">Figure 7: LRU cache reduces HN calls per batch</span></figcaption></figure>
+</div></details>
+<div class="cards" style="margin-top:12px">
+ <div class="card"><div class="ic"><span class="zh">未來方向 01</span><span class="en">Future 01</span></div><div class="h"><span class="zh">真正動態化的自回歸生成</span><span class="en">Truly Dynamic Autoregressive Generation</span></div><p><span class="zh">將動態詞元合併整合進解碼過程，支援動態更新的 <span class="m">𝒱<sub>large</sub></span></span><span class="en">Integrate dynamic merging directly into decoding</span></p></div>
+ <div class="card"><div class="ic"><span class="zh">未來方向 02</span><span class="en">Future 02</span></div><div class="h"><span class="zh">n-shot 分詞器遷移</span><span class="en">n-Shot Tokenizer Transfer</span></div><p><span class="zh">超越純零樣本設定，透過少量微調彌合 HN 與原始嵌入之間的落差</span><span class="en">Close the HN-vs-original embedding gap via few-shot tuning</span></p></div>
+ <div class="card"><div class="ic"><span class="zh">未來方向 03</span><span class="en">Future 03</span></div><div class="h"><span class="zh">解耦任務適配與分詞適應</span><span class="en">Disentangling Task and Tokenization Adaptation</span></div><p><span class="zh">目前初步分拆嘗試表現欠佳，仍具備深入研究價值</span><span class="en">Preliminary trials were suboptimal; warrants deeper investigation</span></p></div>
+</div>
+</section>
+
+<section id="qa">
+<h2><span class="no">B3</span><span class="zh">預期問答與專有名詞</span><span class="en">Anticipated Q&amp;A and Glossary</span><span class="who" style="background:var(--sand);color:var(--ink2)"><span class="zh">依主題分工回應</span><span class="en">Assigned by Section</span></span></h2>
+<p class="lede"><span class="zh">預期口試提問解析與本論文關鍵術語定義。</span><span class="en">Prepared responses for anticipated questions and formal definitions of key terminology.</span></p>
+
+<details class="qa"><summary><span class="zh">為何不直接預訓練更大規模的詞表？</span><span class="en">Why not pretrain a larger static vocabulary directly?</span> <span class="who p1">哲瑋</span></summary>
+<div><span class="zh">詞表擴充會使嵌入矩陣急劇膨脹（在部分多語言模型佔總參數量高達 93%），且新增嵌入須耗費大量訓練資源。第 5 節的 1M 詞表由超網路生成嵌入並存於外部 ScaNN 索引，語言模型本體參數量維持不變（額外記憶體僅存放凍結的 HN 與索引）。</span><span class="en">Expanding static vocabularies inflates the embedding matrix (up to 93% of parameters in some multilingual models) and requires costly retraining. In §5, the 1M vocabulary derives embeddings from the frozen HN and stores them in an external ScaNN index, keeping LM backbone parameters unchanged.</span></div></details>
+
+<details class="qa"><summary><span class="zh">語言模型本體權重是否進行微調？</span><span class="en">Are the backbone language model parameters fine-tuned?</span> <span class="who p2">威辰</span></summary>
+<div><div class="toks"><span class="w"><span class="tk">XLM-R</span></span><span class="badge frozen"><span class="zh">凍結</span><span class="en">frozen</span></span><span class="badge train">+ LoRA</span><span class="w"><span class="tk">Mistral-7B</span></span><span class="badge none"><span class="zh">免訓練</span><span class="en">no training</span></span><span class="w"><span class="tk new">HN</span></span><span class="badge none"><span class="zh">ZeTT 凍結</span><span class="en">ZeTT frozen</span></span></div>
+<span class="zh">Encoder 僅訓練以英文語料更新的 LoRA 適配器（XLM-R 骨幹凍結）；Decoder（Mistral-7B）進行純零樣本評測；超網路沿用 ZeTT 預訓練權重並全程凍結。</span><span class="en">The encoder trains only an English-only LoRA adapter over frozen XLM-R; the decoder (Mistral-7B) is evaluated purely zero-shot; and the ZeTT hypernetwork remains frozen throughout.</span></div></details>
+
+<details class="qa"><summary><span class="zh">為何 Decoder 架構在生成任務中品質會下降？</span><span class="en">Why does decoder output quality degrade during generation?</span> <span class="who p3">淯蔚</span></summary>
+<div><span class="zh">Prefill／Scoring 實驗顯示品質落差主要來自超網路生成的<b>輸出端</b>嵌入，因此僅替換輸入端即可低損壓縮 KV cache。然而在自回歸生成中，輸出詞元機率必須依賴 1M 詞表的超網路輸出嵌入，進而放大精度落差。</span><span class="en">Prefill/scoring ablations show performance loss stems primarily from HN <b>output</b> embeddings, enabling low-loss KV-cache compression when modifying inputs only. In generation, output scoring relies on HN embeddings across 1M tokens, amplifying the degradation.</span></div></details>
+
+<details class="qa"><summary><span class="zh">為何英文與越南文的序列縮減幅度較小？</span><span class="en">Why do English and Vietnamese exhibit smaller length reductions?</span> <span class="who p1">哲瑋</span></summary>
+<div><div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin:4px 0 8px">
+ <div class="kpi"><div class="num">−33.2%</div><div class="lbl"><span class="zh">希臘文</span><span class="en">Greek</span></div></div>
+ <div class="kpi"><div class="num">−22.5%</div><div class="lbl"><span class="zh">平均</span><span class="en">Average</span></div></div>
+ <div class="kpi alt"><div class="num">−14.7%</div><div class="lbl"><span class="zh">英文</span><span class="en">English</span></div></div>
+ <div class="kpi alt"><div class="num">−5.9%</div><div class="lbl"><span class="zh">越南文</span><span class="en">Vietnamese</span></div></div></div>
+<span class="zh">由於合併上界受限於詞級（預分詞單元），只有原始切分越細碎的語言具備較大壓縮空間（Table 2）。英文子詞切分原本已較完整，而越南文音節式詞彙本身長度較短，因此可合併幅度較小。</span><span class="en">Because merging terminates at word level, compression gains correlate with initial over-segmentation (Table 2). English is well represented in standard BPE vocabularies, and Vietnamese syllable-based words are inherently short.</span></div></details>
+
+<details class="qa"><summary><span class="zh">超網路的計算與訓練成本為何？</span><span class="en">What are the computational and training costs of the hypernetwork?</span> <span class="who p2">威辰</span></summary>
+<div><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin:4px 0 8px">
+ <div class="kpi"><div class="num">&lt; 3.1%</div><div class="lbl"><span class="zh">推論總 FLOPs 佔比（Table 4/11）</span><span class="en">share of total FLOPs (Tables 4 &amp; 11)</span></div></div>
+ <div class="kpi"><div class="num">14.4T → 12.2T / 9.7T</div><div class="lbl"><span class="zh">法文 FLOPs（50% 相對／100% 詞級）</span><span class="en">French FLOPs (50% rel. / 100% word)</span></div></div>
+ <div class="kpi alt"><div class="num">≈ 3 <span class="zh">天</span><span class="en">days</span></div><div class="lbl"><span class="zh">為 7B 模型訓練新 HN（TPUv4-32）</span><span class="en">to train a new 7B HN (TPUv4-32 pod)</span></div></div></div>
+<span class="zh">本論文直接重用 ZeTT 預訓練完成的超網路權重，無需額外預訓練成本。</span><span class="en">This work reuses existing pretrained ZeTT hypernetworks without retraining.</span></div></details>
+
+<details class="qa"><summary><span class="zh">同一語句在不同批次中是否可能產生不同切分？</span><span class="en">Can an identical sentence receive different segmentations across batches?</span> <span class="who p2">威辰</span></summary>
+<div><span class="zh">是的。由於合併順序取決於當前批次內的相鄰詞元對頻率統計（且嚴守預分詞詞界），同一語句在不同批次組成下可能產生差異化切分；Decoder 評測採用批次大小 1，所以每個提示詞獨立構成單一批次。</span><span class="en">Yes. Because merge priorities depend on pair frequencies within the active batch (bounded by pre-tokens), identical sentences may be segmented differently across batches. Decoder evaluations use batch size 1, making each prompt an isolated batch.</span></div></details>
+
+<details class="qa"><summary><span class="zh">為何近似最近鄰搜尋（ANN）優於精確搜尋？</span><span class="en">Why does approximate nearest-neighbour search outperform exhaustive search?</span> <span class="who p3">淯蔚</span></summary>
+<div><div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);margin:4px 0 8px">
+ <div class="kpi"><div class="num">6.64 vs 6.53</div><div class="lbl"><span class="zh">ScaNN vs. 精確搜尋（含重複懲罰）</span><span class="en">ScaNN vs. exhaustive (with penalty)</span></div></div>
+ <div class="kpi"><div class="num">6.26 vs 5.24</div><div class="lbl"><span class="zh">ScaNN vs. 精確搜尋（無重複懲罰）</span><span class="en">ScaNN vs. exhaustive (no penalty)</span></div></div></div>
+<span class="zh">作者引用 Xu et al. (2023) 推測，ANN 索引的近似誤差可引入適度雜訊，進而產生正則化效應。</span><span class="en">Citing Xu et al. (2023), the authors hypothesize that minor ANN approximation inaccuracies introduce noise acting as regularization.</span></div></details>
+
+<details class="qa"><summary><span class="zh">論文是否提供實際推論延遲的實測數據？</span><span class="en">Does the paper report empirical wall-clock inference latency?</span> <span class="who p3">淯蔚</span></summary>
+<div><span class="zh">否。論文僅報告每樣本 FLOPs 估算（Table 4、Table 11），作者指出模型吞吐量隨序列縮減呈近似線性提升，且動態合併演算法本身開銷極低，可與資料載入管線並行處理。</span><span class="en">No. The paper reports per-sample FLOPs estimates only (Tables 4 and 11), noting near-linear throughput scaling with sequence reduction and minimal merging overhead that can be offloaded alongside data loading.</span></div></details>
+
+<h3><span class="zh">專有名詞彙編</span><span class="en">Glossary of Technical Terms</span></h3>
+<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+ <div class="card"><div class="h">Pre-token</div><p><span class="zh">預分詞單元（通常對應完整詞彙），定義動態合併的最大上界</span><span class="en">Preliminary segmentation unit (typically a word) defining the merge upper bound</span></p></div>
+ <div class="card"><div class="h">BPE merge</div><p><span class="zh">依頻率遞減順序將高頻相鄰詞元對合併為新詞元的規則</span><span class="en">Ordered merge rule fusing the most frequent adjacent token pair</span></p></div>
+ <div class="card"><div class="h">Hypernetwork (HN)</div><p><span class="zh">依據詞元的原始子詞序列獨立預測其嵌入向量的神經網路</span><span class="en">Neural network predicting a token's embedding from its constituent subwords</span></p></div>
+ <div class="card"><div class="h">ZeTT</div><p><span class="zh">Zero-Shot Tokenizer Transfer；本論文重用其預訓練超網路</span><span class="en">Zero-Shot Tokenizer Transfer; source of the frozen pretrained hypernetworks</span></p></div>
+ <div class="card"><div class="h">FVT</div><p><span class="zh">Fast Vocabulary Transfer；以子詞嵌入均值初始化新詞元的基準方法</span><span class="en">Fast Vocabulary Transfer; baseline heuristic averaging subword embeddings</span></p></div>
+ <div class="card"><div class="h">LoRA</div><p><span class="zh">Low-Rank Adaptation；凍結骨幹權重並僅訓練低秩適配矩陣</span><span class="en">Low-Rank Adaptation; freezes backbone weights while training low-rank updates</span></p></div>
+ <div class="card"><div class="h">Prefilling / Scoring</div><p><span class="zh">預填充（計算提示詞 KV cache）與條件對數似然計分</span><span class="en">Computing prompt KV states prior to decoding / evaluating sequence likelihood</span></p></div>
+ <div class="card"><div class="h">LP tokenization</div><p><span class="zh">Longest-Prefix 貪婪分詞法：每步選取詞表內最長匹配前綴</span><span class="en">Longest-Prefix greedy tokenization selecting the longest matching vocabulary prefix</span></p></div>
+ <div class="card"><div class="h">ANN / ScaNN</div><p><span class="zh">近似最近鄰檢索與 Google ScaNN（Guo et al., 2020）向量索引庫</span><span class="en">Approximate Nearest-Neighbour search and the ScaNN library (Guo et al., 2020)</span></p></div>
+ <div class="card"><div class="h">MADLAD-400</div><p><span class="zh">多語言網路語料庫；其英文子集用於訓練 1M 擴充詞表</span><span class="en">Multilingual web corpus whose clean English subset trains <span class="m">𝒱<sub>1M</sub></span></span></p></div>
+ <div class="card"><div class="h">LRU cache</div><p><span class="zh">最近最少使用快取，暫存高頻詞元的超網路嵌入以避免重複運算</span><span class="en">Least-Recently-Used cache storing frequent HN embeddings to avoid recomputation</span></p></div>
+ <div class="card"><div class="h">MMLU / MT-Bench</div><p><span class="zh">大規模多選題知識評測與多輪對話生成評測基準</span><span class="en">Massive multitask multiple-choice benchmark / multi-turn chat evaluation</span></p></div>
+</div>
+</section>
+
+</main>
+</div>
+<footer><span class="zh">資料與圖表彙整自論文 <em>Retrofitting Large Language Models with Dynamic Tokenization</em>（ACL 2025）。</span><span class="en">Compiled from <em>Retrofitting Large Language Models with Dynamic Tokenization</em> (ACL 2025).</span></footer>
+<div id="viz-tip" role="tooltip"></div>
+<div id="img-lightbox" role="dialog" aria-modal="true" aria-label="Figure preview">
+  <div class="lb-card">
+    <button type="button" class="lb-close" aria-label="Close">&times;</button>
+    <img src="" alt="">
+    <div class="lb-cap"></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   Mini chart library.  Markup:  <div class="chart" data-spec='{...JSON...}'></div>
+   Any text field may be a string or {"zh":"…","en":"…"}.
+   kinds: hbar | bar | stack | dot | line | scatter
+   ===================================================================== */
+(function(){
+var LANG='zh';
+var COL={base:'#9aa5b1', s1:'#257de0', s2:'#f47230', s3:'#00b894', good:'#0a8a1f', bad:'#c8322f'};
+function L(x){ return (x && typeof x==='object') ? (x[LANG]!=null ? x[LANG] : x.zh) : (x==null?'':x); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function col(c){ return COL[c] || c || COL.s1; }
+function fmt(v,spec){ var d=spec.decimals!=null?spec.decimals:(Math.abs(v)%1?1:0); var s=(spec.signed&&v>0?'+':'')+v.toFixed(d); return s+(spec.unit||''); }
+function nice(v){ if(v<=0) return 1; var p=Math.pow(10,Math.floor(Math.log10(v))), n=v/p; return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p; }
+function ticks(lo,hi,n){ var st=nice((hi-lo)/(n||4)); var out=[]; for(var t=Math.ceil(lo/st)*st; t<=hi+1e-9; t+=st) out.push(+t.toFixed(6)); return out; }
+function tip(t){ return ' data-tip="'+esc(t)+'"'; }
+function legend(series, dot){
+  if(!series || series.length<2) return '';
+  return '<div class="chart-legend">'+series.map(function(s){ return '<span><i class="'+(dot?'dot':'')+'" style="background:'+col(s.color)+'"></i>'+esc(L(s.name))+'</span>'; }).join('')+'</div>';
+}
+function rr(x,y,w,h,r,top){ /* bar with rounded data-end only */
+  if(w<=0||h<=0) return '';
+  r=Math.min(r,w/2,h);
+  if(top==='right') return 'M'+x+','+y+'h'+(w-r)+'a'+r+','+r+' 0 0 1 '+r+','+r+'v'+(h-2*r)+'a'+r+','+r+' 0 0 1 '+(-r)+','+r+'h'+(-(w-r))+'z';
+  return 'M'+x+','+(y+h)+'v'+(-(h-r))+'a'+r+','+r+' 0 0 1 '+r+','+(-r)+'h'+(w-2*r)+'a'+r+','+r+' 0 0 1 '+r+','+r+'v'+(h-r)+'z';
+}
+
+/* ---- horizontal bars: {kind:'hbar', rows:[{label, value, color?, bold?}], unit, max, note} ---- */
+function hbar(s){
+  var W=s._w||640, lw=s.labelWidth||130, vw=64, rh=s.rowHeight||26, pad=6, rows=s.rows;
+  var max=s.max||nice(Math.max.apply(null,rows.map(function(r){return Math.abs(r.value);})));
+  var pw=W-lw-vw, H=rows.length*rh+pad*2, o='<svg viewBox="0 0 '+W+' '+H+'">';
+  rows.forEach(function(r,i){
+    var y=pad+i*rh, bw=Math.abs(r.value)/max*pw, bh=rh-10;
+    o+='<g class="mark"'+tip(L(r.label)+': '+fmt(r.value,s)+(r.tip?' · '+L(r.tip):''))+'>';
+    o+='<rect x="0" y="'+y+'" width="'+W+'" height="'+rh+'" fill="transparent"/>';
+    o+='<text x="'+(lw-10)+'" y="'+(y+rh/2+4.5)+'" text-anchor="end" font-size="13"'+(r.bold?' font-weight="700" style="fill:#1b1f24"':'')+'>'+esc(L(r.label))+'</text>';
+    o+='<path d="'+rr(lw,y+5,bw,bh,4,'right')+'" fill="'+col(r.color||s.color||'s1')+'"/>';
+    o+='<text class="val" x="'+(lw+bw+6)+'" y="'+(y+rh/2+4.5)+'" font-size="12.5">'+fmt(r.value,s)+'</text></g>';
+  });
+  o+='<line class="ax" x1="'+lw+'" x2="'+lw+'" y1="0" y2="'+H+'"/>';
+  return o+'</svg>';
+}
+
+/* ---- vertical grouped bars: {kind:'bar', categories:[..], series:[{name,color,values:[..]}], unit, max} ---- */
+/* ---- stacked: {kind:'stack', ...same; totals:true} ---- */
+function vbar(s, stacked){
+  var W=s._w||640, H=s.height||260, ml=46, mr=10, mt=22, mb=s.mb||44, cats=s.categories, ser=s.series;
+  var pw=W-ml-mr, ph=H-mt-mb, n=cats.length, k=stacked?1:ser.length;
+  var maxV = s.max || nice(Math.max.apply(null, cats.map(function(_,i){
+    return stacked ? ser.reduce(function(a,x){return a+x.values[i];},0) : Math.max.apply(null, ser.map(function(x){return x.values[i];})); })));
+  var y=function(v){ return mt+ph-v/maxV*ph; };
+  var o='<svg viewBox="0 0 '+W+' '+H+'">';
+  ticks(0,maxV,4).forEach(function(t){ o+='<line class="grid" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y(t)+'" y2="'+y(t)+'"/><text x="'+(ml-6)+'" y="'+(y(t)+4)+'" text-anchor="end" font-size="11.5">'+t+(s.axisUnit||'')+'</text>'; });
+  var gw=pw/n, bw=Math.min(52,(gw*0.72)/k);
+  cats.forEach(function(c,i){
+    var gx=ml+i*gw+(gw-bw*k-(k-1)*2)/2, acc=0;
+    ser.forEach(function(se,j){
+      var v=se.values[i]; if(v==null) return;
+      var x=stacked?gx:gx+j*(bw+2), top=stacked?y(acc+v):y(v), h=stacked?(y(acc)-y(acc+v)):(y(0)-y(v));
+      var isTop = !stacked || ser.slice(j+1).every(function(nx){ return nx.values[i]==null; });
+      var d = isTop ? rr(x,top,bw,h,4) : 'M'+x+','+top+'h'+bw+'v'+(h-2)+'h'+(-bw)+'z';
+      o+='<g class="mark"'+tip(L(c)+' · '+L(se.name)+': '+fmt(v,s))+'><path d="'+d+'" fill="'+col(se.color)+'"/>';
+      if(!stacked && s.labels!==false) o+='<text class="val" x="'+(x+bw/2)+'" y="'+(top-5)+'" text-anchor="middle" font-size="12">'+fmt(v,s)+'</text>';
+      o+='</g>'; acc+=v;
+    });
+    if(stacked && s.totals!==false){ o+='<text class="val" x="'+(gx+bw/2)+'" y="'+(y(acc)-6)+'" text-anchor="middle" font-size="12">'+fmt(acc,s)+'</text>'; }
+    var lab=L(c).split('\n');
+    lab.forEach(function(t,li){ o+='<text x="'+(ml+i*gw+gw/2)+'" y="'+(mt+ph+17+li*15)+'" text-anchor="middle" font-size="12.5">'+esc(t)+'</text>'; });
+  });
+  o+='<line class="ax" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y(0)+'" y2="'+y(0)+'"/>';
+  return legend(ser)+o+'</svg>';
+}
+
+/* ---- dot plot (non-zero axis allowed): {kind:'dot', rows:[{label, values:[v per series], bold?}], series:[{name,color}], min, max, unit, ref:{value,label}} ---- */
+function dot(s){
+  var W=s._w||640, lw=s.labelWidth||200, mr=40, rh=s.rowHeight||30, mt=s.ref?24:8, mb=26, rows=s.rows, ser=s.series;
+  var lo=s.min, hi=s.max, pw=W-lw-mr, H=mt+rows.length*rh+mb;
+  var x=function(v){ return lw+(v-lo)/(hi-lo)*pw; };
+  var o='<svg viewBox="0 0 '+W+' '+H+'">';
+  ticks(lo,hi,5).forEach(function(t){ o+='<line class="grid" x1="'+x(t)+'" x2="'+x(t)+'" y1="'+mt+'" y2="'+(H-mb)+'"/><text x="'+x(t)+'" y="'+(H-mb+16)+'" text-anchor="middle" font-size="11.5">'+t+(s.axisUnit||'')+'</text>'; });
+  if(s.ref){ o+='<line x1="'+x(s.ref.value)+'" x2="'+x(s.ref.value)+'" y1="'+mt+'" y2="'+(H-mb)+'" stroke="#c8322f" stroke-width="1.5" stroke-dasharray="4 3"/><text x="'+(x(s.ref.value)+4)+'" y="'+(mt-8)+'" font-size="11.5" text-anchor="middle" style="fill:#c8322f">'+esc(L(s.ref.label))+'</text>'; }
+  rows.forEach(function(r,i){
+    var cy=mt+i*rh+rh/2, vals=r.values;
+    if(r.bold) o+='<rect x="0" y="'+(cy-rh/2)+'" width="'+W+'" height="'+rh+'" fill="#e8f1fd"/>';
+    o+='<text x="'+(lw-10)+'" y="'+(cy+4.5)+'" text-anchor="end" font-size="13"'+(r.bold?' font-weight="700" style="fill:#1b1f24"':'')+'>'+esc(L(r.label))+'</text>';
+    var vs=vals.filter(function(v){return v!=null;});
+    if(vs.length>1) o+='<line x1="'+x(Math.min.apply(null,vs))+'" x2="'+x(Math.max.apply(null,vs))+'" y1="'+cy+'" y2="'+cy+'" stroke="#c3cbd4" stroke-width="2"/>';
+    vals.forEach(function(v,j){ if(v==null) return; var se=ser[j]||{};
+      o+='<g class="mark"'+tip(L(r.label)+(se.name?' · '+L(se.name):'')+': '+fmt(v,s))+'><circle cx="'+x(v)+'" cy="'+cy+'" r="7" fill="'+col(se.color)+'" stroke="#fff" stroke-width="2"/>';
+      if(s.labels!==false) o+='<text class="val" x="'+x(v)+'" y="'+(cy-10)+'" text-anchor="middle" font-size="11.5">'+fmt(v,s)+'</text>';
+      o+='</g>'; });
+  });
+  return legend(ser,true)+o+'</svg>';
+}
+
+/* ---- line: {kind:'line', series:[{name,color,points:[[x,y],..]}], xMin,xMax,yMin,yMax, xLabel, yLabel, unit, pointLabels} ---- */
+function line(s){
+  var W=s._w||640, H=s.height||270, ml=50, mr=s.mr||110, mt=16, mb=44, ser=s.series;
+  var xs=[],ys=[]; ser.forEach(function(se){ se.points.forEach(function(p){ xs.push(p[0]); ys.push(p[1]); }); });
+  var x0=s.xMin!=null?s.xMin:Math.min.apply(null,xs), x1=s.xMax!=null?s.xMax:Math.max.apply(null,xs);
+  var y0=s.yMin!=null?s.yMin:0, y1=s.yMax!=null?s.yMax:nice(Math.max.apply(null,ys));
+  var pw=W-ml-mr, ph=H-mt-mb, X=function(v){return ml+(v-x0)/(x1-x0)*pw;}, Y=function(v){return mt+ph-(v-y0)/(y1-y0)*ph;};
+  var o='<svg viewBox="0 0 '+W+' '+H+'">';
+  ticks(y0,y1,4).forEach(function(t){ o+='<line class="grid" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+Y(t)+'" y2="'+Y(t)+'"/><text x="'+(ml-6)+'" y="'+(Y(t)+4)+'" text-anchor="end" font-size="11.5">'+t+'</text>'; });
+  (s.xTicks||ticks(x0,x1,5)).forEach(function(t){ o+='<text x="'+X(t)+'" y="'+(mt+ph+16)+'" text-anchor="middle" font-size="11.5">'+t+'</text>'; });
+  o+='<line class="ax" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+(mt+ph)+'" y2="'+(mt+ph)+'"/>';
+  if(s.xLabel) o+='<text x="'+(ml+pw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="12">'+esc(L(s.xLabel))+'</text>';
+  if(s.yLabel) o+='<text transform="translate(13,'+(mt+ph/2)+') rotate(-90)" text-anchor="middle" font-size="12">'+esc(L(s.yLabel))+'</text>';
+  ser.forEach(function(se){
+    var c=col(se.color), pts=se.points, d=pts.map(function(p,i){return (i?'L':'M')+X(p[0])+','+Y(p[1]);}).join('');
+    o+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="2.2"'+(se.dash?' stroke-dasharray="5 4"':'')+'/>';
+    pts.forEach(function(p){ o+='<g class="mark"'+tip(L(se.name)+' · '+L(s.xLabel||'x')+' '+p[0]+': '+fmt(p[1],s))+'><circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="5" fill="'+c+'" stroke="#fff" stroke-width="2"/>';
+      if(s.pointLabels) o+='<text class="val" x="'+X(p[0])+'" y="'+(Y(p[1])-9)+'" text-anchor="middle" font-size="11.5">'+fmt(p[1],s)+'</text>';
+      o+='</g>'; });
+    var last=pts[pts.length-1];
+    o+='<text x="'+(X(last[0])+9)+'" y="'+(Y(last[1])+4)+'" font-size="12.5" font-weight="700" style="fill:'+c+'">'+esc(L(se.name))+'</text>';
+  });
+  return o+'</svg>';
+}
+
+/* ---- scatter: {kind:'scatter', points:[{label,x,y,color?}], xMin,xMax,yMin,yMax, xLabel,yLabel, xUnit,yUnit, zeroLines:true} ---- */
+function scatter(s){
+  var W=s._w||640, H=s.height||320, ml=52, mr=20, mt=14, mb=46, P=s.points;
+  var pw=W-ml-mr, ph=H-mt-mb, X=function(v){return ml+(v-s.xMin)/(s.xMax-s.xMin)*pw;}, Y=function(v){return mt+ph-(v-s.yMin)/(s.yMax-s.yMin)*ph;};
+  var o='<svg viewBox="0 0 '+W+' '+H+'">';
+  ticks(s.yMin,s.yMax,4).forEach(function(t){ o+='<line class="grid" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+Y(t)+'" y2="'+Y(t)+'"/><text x="'+(ml-6)+'" y="'+(Y(t)+4)+'" text-anchor="end" font-size="11.5">'+t+'</text>'; });
+  ticks(s.xMin,s.xMax,6).forEach(function(t){ o+='<line class="grid" x1="'+X(t)+'" x2="'+X(t)+'" y1="'+mt+'" y2="'+(mt+ph)+'"/><text x="'+X(t)+'" y="'+(mt+ph+16)+'" text-anchor="middle" font-size="11.5">'+t+'</text>'; });
+  if(s.zeroLines!==false){ if(s.yMin<0&&s.yMax>0) o+='<line class="ax" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+Y(0)+'" y2="'+Y(0)+'"/>'; if(s.xMin<0&&s.xMax>0) o+='<line class="ax" x1="'+X(0)+'" x2="'+X(0)+'" y1="'+mt+'" y2="'+(mt+ph)+'"/>'; }
+  if(s.xLabel) o+='<text x="'+(ml+pw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="12">'+esc(L(s.xLabel))+'</text>';
+  if(s.yLabel) o+='<text transform="translate(13,'+(mt+ph/2)+') rotate(-90)" text-anchor="middle" font-size="12">'+esc(L(s.yLabel))+'</text>';
+  P.forEach(function(p){
+    o+='<g class="mark"'+tip(L(p.label)+' · '+L(s.xLabel||'x')+': '+p.x+(s.xUnit||'')+' · '+L(s.yLabel||'y')+': '+p.y+(s.yUnit||''))+'><circle cx="'+X(p.x)+'" cy="'+Y(p.y)+'" r="7" fill="'+col(p.color||'s1')+'" stroke="#fff" stroke-width="2"/>';
+    o+='<text x="'+(X(p.x)+(p.dx!=null?p.dx:9))+'" y="'+(Y(p.y)+(p.dy!=null?p.dy:4))+'" font-size="12" font-weight="700"'+(p.dx<0?' text-anchor="end"':'')+'>'+esc(L(p.label))+'</text></g>';
+  });
+  return o+'</svg>';
+}
+
+var R={hbar:hbar, bar:function(s){return vbar(s,false);}, stack:function(s){return vbar(s,true);}, dot:dot, line:line, scatter:scatter};
+function renderAll(){
+  document.querySelectorAll('.chart[data-spec]').forEach(function(el){
+    try{ var s=JSON.parse(el.getAttribute('data-spec')); s._w=Math.max(300,Math.round(el.clientWidth))||640; el.innerHTML=(R[s.kind]||hbar)(s); }
+    catch(e){ el.innerHTML='<div style="color:#c8322f;font-size:12px">chart error: '+esc(e.message)+'</div>'; console.error(e, el); }
+  });
+}
+var rT; window.addEventListener('resize',function(){ clearTimeout(rT); rT=setTimeout(renderAll,150); });
+/* tooltip */
+var T=document.getElementById('viz-tip');
+document.addEventListener('mousemove',function(e){
+  var g=e.target.closest && e.target.closest('[data-tip]');
+  if(!g){ T.classList.remove('on'); return; }
+  T.textContent=g.getAttribute('data-tip'); T.classList.add('on');
+  var x=e.clientX+14, y=e.clientY+14; if(x+T.offsetWidth>innerWidth-8) x=e.clientX-T.offsetWidth-14;
+  T.style.left=x+'px'; T.style.top=y+'px';
+});
+
+/* language toggle */
+var KEY='dyntok-v2-lang', btns=document.querySelectorAll('.lang-btn button');
+function setLang(l){
+  LANG=l; document.body.classList.remove('lang-zh','lang-en'); document.body.classList.add('lang-'+l);
+  document.documentElement.lang = l==='zh'?'zh-Hant':'en';
+  btns.forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.lang===l?'true':'false'); });
+  try{ localStorage.setItem(KEY,l); }catch(e){}
+  renderAll();
+  if(typeof updateEq2==='function') updateEq2();
+  if(typeof updateEq3==='function') updateEq3();
+}
+
+/* interactive Eq (2) & Eq (3) dark-espresso sandboxes */
+var EQ2_STATES=[
+  {len:10, r:'0%', tokensZH:'<span class="w"><span class="tk hot">re</span><span class="tk hot">play</span><span class="tk">ed</span></span><span class="w"><span class="tk hot">re</span><span class="tk hot">play</span></span><span style="color:#bba98f;font-weight:700;margin:0 4px">‖</span><span class="w"><span class="tk hot">re</span><span class="tk hot">play</span><span class="tk">ed</span></span><span class="w"><span class="tk">play</span><span class="tk">s</span></span>', noteZH:'尚未合併（下界 m = 0）；即將合併最高頻相鄰對 re+play（出現 3 次）。', noteEN:'Zero merges (lower bound m = 0); next merge targets most frequent pair re+play (3×).'},
+  {len:7,  r:'50%', tokensZH:'<span class="w"><span class="tk hot">replay</span><span class="tk hot">ed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:#bba98f;font-weight:700;margin:0 4px">‖</span><span class="w"><span class="tk hot">replay</span><span class="tk hot">ed</span></span><span class="w"><span class="tk">play</span><span class="tk">s</span></span>', noteZH:'已執行第 1 次合併 (re+play → replay)；達成 XNLI 目標相對縮減率 r = 50%。', noteEN:'After merge 1 (re+play → replay); matches XNLI target reduction ratio r = 50%.'},
+  {len:5,  r:'83%', tokensZH:'<span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:#bba98f;font-weight:700;margin:0 4px">‖</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk hot">play</span><span class="tk hot">s</span></span>', noteZH:'已執行第 2 次合併 (replay+ed → replayed)；達 83% 壓縮（滿足 UNER 75% 目標）。', noteEN:'After merge 2 (replay+ed → replayed); reaches 83% reduction (exceeds UNER 75% target).'},
+  {len:4,  r:'100%', tokensZH:'<span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:#bba98f;font-weight:700;margin:0 4px">‖</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">plays</span></span>', noteZH:'已執行第 3 次合併 (play+s → plays)；已達詞級上界 m_max = 3，停止合併。', noteEN:'After merge 3 (play+s → plays); reaches word-level bound m_max = 3 (no cross-word merges).'}
+];
+var eq2Slider=document.getElementById('eq2-slider');
+function updateEq2(){
+  if(!eq2Slider) return;
+  var m=+eq2Slider.value, st=EQ2_STATES[m]||EQ2_STATES[0];
+  var stEl=document.getElementById('eq2-status'), tkEl=document.getElementById('eq2-tokens'), ntEl=document.getElementById('eq2-note');
+  if(stEl) stEl.textContent='m = '+m+'  |  |T_new| = '+st.len+' / 10  |  r = '+st.r;
+  if(tkEl) tkEl.innerHTML=st.tokensZH;
+  if(ntEl) ntEl.textContent=(LANG==='en'?st.noteEN:st.noteZH);
+}
+if(eq2Slider) eq2Slider.addEventListener('input', updateEq2);
+
+var EQ3_DATA={
+  replayed:{subs:['re','play','ed'], vec:'[0.21, −0.57, …, 0.08]'},
+  replay:{subs:['re','play'], vec:'[0.17, −0.49, …, 0.11]'},
+  plays:{subs:['play','s'], vec:'[−0.03, 0.36, …, 0.25]'}
+};
+var eq3Cur='replayed', eq3Btns=document.querySelectorAll('#eq3-btns .seg-btn');
+function updateEq3(){
+  var tr=document.getElementById('eq3-trace'); if(!tr) return;
+  var d=EQ3_DATA[eq3Cur]||EQ3_DATA.replayed;
+  var chips=d.subs.map(function(s){return '<span class="tk">'+s+'</span>';}).join('');
+  tr.innerHTML = (LANG==='en'
+    ? 'Input subwords '+chips+' → Frozen <b>H<sub>θ</sub></b> → <code>'+d.vec+'</code> (unseen in static 𝒱<sub>init</sub>, computed independently)'
+    : '拆回原始子詞 '+chips+' → 送入凍結超網路 <b>H<sub>θ</sub></b> → 輸出向量 <code>'+d.vec+'</code>（原詞表未收錄，逐詞元獨立生成）');
+}
+eq3Btns.forEach(function(b){
+  b.addEventListener('click',function(){
+    eq3Cur=b.dataset.tok;
+    eq3Btns.forEach(function(x){ x.setAttribute('aria-pressed', x===b?'true':'false'); });
+    updateEq3();
+  });
+});
+
+btns.forEach(function(b){ b.addEventListener('click',function(){ setLang(b.dataset.lang); }); });
+var saved=null; try{ saved=new URLSearchParams(location.search).get('lang') || localStorage.getItem(KEY); }catch(e){}
+setLang(saved==='en'?'en':'zh');
+
+/* missing external figure fallback */
+document.querySelectorAll('figure img').forEach(function(img){
+  function showFallback(){
+    if(img.dataset.fallbackApplied) return;
+    img.dataset.fallbackApplied='1';
+    var box=document.createElement('div');
+    box.className='img-fallback';
+    box.innerHTML='<span class="zh">外部論文原圖尚未置入：<code>'+esc(img.getAttribute('src'))+'</code>（請將 <code>figs/</code> 目錄置於 <code>paper/</code> 內後重新整理）</span><span class="en">External source figure not bundled: <code>'+esc(img.getAttribute('src'))+'</code> (place <code>figs/</code> alongside <code>index.html</code> and reload)</span>';
+    img.style.display='none';
+    img.parentNode.insertBefore(box, img);
+  }
+  img.addEventListener('error', showFallback);
+  if(img.complete && img.naturalWidth===0) showFallback();
+});
+
+/* nav highlight, fixed progress bar & back-to-top (talk.html) */
+var prog=document.getElementById('pr-progress'), topBtn=document.getElementById('pr-top');
+function updateProg(){
+  var dh=document.documentElement.scrollHeight-innerHeight;
+  if(prog) prog.style.width=(dh>0?Math.min(100,Math.max(0,scrollY/dh*100)):0).toFixed(1)+'%';
+  if(topBtn) topBtn.classList.toggle('on', scrollY>420);
+}
+window.addEventListener('scroll', updateProg, {passive:true});
+if(topBtn) topBtn.addEventListener('click',function(){ scrollTo({top:0,behavior:'smooth'}); });
+updateProg();
+
+/* figure click-to-zoom lightbox */
+var lb=document.getElementById('img-lightbox');
+if(lb){
+  var lbImg=lb.querySelector('img'), lbCap=lb.querySelector('.lb-cap'), lbClose=lb.querySelector('.lb-close');
+  function closeLb(){ lb.classList.remove('open'); }
+  document.querySelectorAll('figure img').forEach(function(img){
+    img.addEventListener('click',function(){
+      if(!img.naturalWidth) return;
+      lbImg.src=img.src; lbImg.alt=img.alt;
+      var fc=img.parentNode.querySelector('figcaption');
+      lbCap.textContent=fc ? fc.textContent : img.alt;
+      lb.classList.add('open');
+    });
+  });
+  lbClose.addEventListener('click', closeLb);
+  lb.addEventListener('click', function(e){ if(e.target===lb) closeLb(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeLb(); });
+}
+
+var links=[].slice.call(document.querySelectorAll('#toc a'));
+var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) links.forEach(function(a){ a.classList.toggle('on', a.getAttribute('href')==='#'+e.target.id); }); }); },{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('main section[id]').forEach(function(s){ io.observe(s); });
+window.addEventListener('beforeprint',function(){ document.querySelectorAll('details').forEach(function(d){ d.open=true; }); renderAll(); });
+document.querySelectorAll('details').forEach(function(d){ d.addEventListener('toggle',function(){ if(d.open) renderAll(); }); });
+})();
+</script>
+</body>
+</html>
