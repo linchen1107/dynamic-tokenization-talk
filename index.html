@@ -437,43 +437,33 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 
   <article class="ov-q">
     <div class="ov-label"><span class="zh">02 · 前人採用什麼方法？</span><span class="en">02 · Prior Approaches</span></div>
-    <h4><span class="zh">既有方法必須在「重訓模型」、「參數暴漲」與「靜態切法」之間取捨。</span><span class="en">Prior approaches trade off full retraining, massive parameter bloat, or static vocabularies.</span></h4>
+    <h4><span class="zh">既有方法各有一項代價：須重新訓練模型、須增加參數，或切分規則固定不變。</span><span class="en">Each prior approach pays one cost: retraining the model, adding parameters, or keeping a fixed segmentation.</span></h4>
     <div class="qviz">
-      <div class="qlb"><span class="zh">既有方法與本論文比較表</span><span class="en">Prior Approaches vs. This Work</span></div>
+      <div class="qlb"><span class="zh">既有方法的代價與本論文的差異</span><span class="en">What each approach costs</span></div>
       <table class="qtab">
         <tr>
-          <th><span class="zh">作法</span><span class="en">Method</span></th>
-          <th><span class="zh">免重訓模型</span><span class="en">No Retrain</span></th>
-          <th><span class="zh">參數不暴漲</span><span class="en">Fixed Size</span></th>
-          <th><span class="zh">依輸入調整</span><span class="en">Input-Adaptive</span></th>
+          <th><span class="zh">方法</span><span class="en">Approach</span></th>
+          <th style="text-align:left"><span class="zh">代價</span><span class="en">Cost</span></th>
         </tr>
         <tr>
-          <td><span class="zh">切到字元／位元組</span><span class="en">Character / Byte</span></td>
-          <td class="n">✗</td>
-          <td class="y">✓</td>
-          <td class="n">✗</td>
+          <td><span class="zh">字元／位元組級模型</span><span class="en">Character / byte level</span></td>
+          <td style="text-align:left"><span class="n">✗</span> <span class="zh">序列變得更長，且須從頭預訓練模型</span><span class="en">Longer sequences; the model must be pretrained from scratch</span></td>
         </tr>
         <tr>
-          <td><span class="zh">固定擴詞／直接平均</span><span class="en">Expansion / Mean</span></td>
-          <td class="p">△</td>
-          <td class="n">✗ <span class="small">(+93%)</span></td>
-          <td class="n">✗</td>
+          <td><span class="zh">靜態詞表擴充</span><span class="en">Vocabulary expansion</span></td>
+          <td style="text-align:left"><span class="n">✗</span> <span class="zh">嵌入層變大（最高佔模型參數 93%），新詞的嵌入須另行訓練</span><span class="en">Larger embedding layer (up to 93% of parameters); new embeddings need training</span></td>
         </tr>
         <tr>
-          <td><span class="zh">固定目標遷移網路</span><span class="en">Static Transfer</span></td>
-          <td class="y">✓</td>
-          <td class="p">△</td>
-          <td class="n">✗</td>
+          <td><span class="zh">零樣本分詞器遷移（ZeTT）</span><span class="en">Zero-shot tokenizer transfer (ZeTT)</span></td>
+          <td style="text-align:left"><span class="n">✗</span> <span class="zh">只能換成另一套固定詞表，切分不隨輸入改變</span><span class="en">Switches to another fixed vocabulary; segmentation does not follow the input</span></td>
         </tr>
         <tr class="ours">
-          <td><span class="zh">批次動態合併（本篇）</span><span class="en">Dynamic Merging (Ours)</span></td>
-          <td class="y">✓</td>
-          <td class="y">✓</td>
-          <td class="y">✓</td>
+          <td><span class="zh">批次內動態合併（本論文）</span><span class="en">In-batch dynamic merging (this paper)</span></td>
+          <td style="text-align:left"><span class="y">✓</span> <span class="zh">不重新訓練模型、參數量不變，切分隨每批輸入調整</span><span class="en">No retraining, same parameter count, segmentation adapts to each batch</span></td>
         </tr>
       </table>
     </div>
-    <p><span class="zh"><mark class="talk-key">尚無方案能同時免除重訓、維持參數量不變，並依每批輸入動態調整切分。</mark></span><span class="en"><mark class="talk-key">No prior method combines zero retraining, fixed model size, and input-adaptive merging.</mark></span></p>
+    <p><span class="zh"><mark class="talk-key">既有方法無法同時做到：不重新訓練模型、不增加參數，且依每批輸入調整切分。</mark></span><span class="en"><mark class="talk-key">No prior method avoids retraining, keeps the parameter count, and adapts segmentation to each input batch at the same time.</mark></span></p>
   </article>
 
   <article class="ov-q">
