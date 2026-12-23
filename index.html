@@ -394,6 +394,7 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
     <a href="#experiments"><span class="tno">3</span><span><span class="zh">實驗結果</span><span class="en">Experiments</span></span></a>
     <a href="#generation"><span class="tno">4</span><span><span class="zh">自回歸生成</span><span class="en">Generation</span></span></a>
     <a href="#conclusion"><span class="tno">5</span><span><span class="zh">結論與限制</span><span class="en">Conclusion</span></span></a>
+    <a href="#ext"><span class="tno">6</span><span><span class="zh">延伸實驗</span><span class="en">Our Experiments</span></span></a>
     <div class="toc-sep"><span class="zh">Backup &amp; 補充</span><span class="en">Backup</span></div>
     <a href="#backup-eqs"><span class="tno">B-1</span><span><span class="zh">補充公式</span><span class="en">Backup Formulas</span></span></a>
     <a href="#backup-exp"><span class="tno">B-2</span><span><span class="zh">完整圖表與比較</span><span class="en">Extended Figures &amp; Tables</span></span></a>
@@ -416,12 +417,12 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 
 <section id="overview">
 <h2><span class="no">0</span><span class="zh">核心摘要與研究動機（四宮格總覽）</span><span class="en">Executive Summary &amp; Motivation (Four-Quadrant Overview)</span><span class="who p1">哲瑋</span></h2>
-<p class="chapter-lead"><span class="zh">傳統語言模型在訓練後便固定切詞方式，導致非英語語料遭到嚴重過度切分；本論文在不重新訓練主模型的前提下，依每批輸入內容動態調整切詞邊界，並透過預測網路即時生成詞向量。</span><span class="en">Conventional language models lock their segmentation rules after pretraining, causing severe over-segmentation on non-English text. This work dynamically adjusts token boundaries per input batch and generates token embeddings on the fly without retraining the backbone model.</span></p>
+<p class="chapter-lead"><span class="zh">傳統語言模型在預訓練後固定分詞方式，因此非英語文本產生嚴重的過度切分。本論文不重新訓練語言模型主體，而是依每批輸入動態調整詞元邊界，並以超網路即時生成詞元嵌入向量。</span><span class="en">Conventional language models lock their segmentation rules after pretraining, causing severe over-segmentation on non-English text. This work dynamically adjusts token boundaries per input batch and generates token embeddings on the fly without retraining the backbone model.</span></p>
 
 <div class="paper-overview">
   <article class="ov-q">
     <div class="ov-label"><span class="zh">01 · 要解決什麼問題？</span><span class="en">01 · Problem Addressed</span></div>
-    <h4><span class="zh">同一句話在不同語言被切出的片段數懸殊，導致非英語推論更慢、更貴。</span><span class="en">Non-English sentences fragment into far more pieces, raising cost and latency.</span></h4>
+    <h4><span class="zh">語意相同的句子在不同語言中產生的詞元數差異顯著，因此非英語推論的延遲與成本較高。</span><span class="en">Non-English sentences fragment into far more pieces, raising cost and latency.</span></h4>
     <div class="qviz">
       <div class="qlb"><span class="zh">實例對比：相同語意句的原始切分長度（Table 1）</span><span class="en">Example: Token count for the same parallel sentence (Table 1)</span></div>
       <div class="qtok-row">
@@ -435,7 +436,7 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
         <span class="cnt bad">18 (+50%)</span>
       </div>
     </div>
-    <p><span class="zh">詞表在預訓練後便永久凍結，更新成本極高，且面對數字與拼字錯誤相當敏感。</span><span class="en">Frozen vocabularies resist post-training updates and remain fragile to numbers and typos.</span></p>
+    <p><span class="zh">詞表在預訓練後維持固定，因此更新詞表需要重新訓練；子詞分詞器對數字與拼字錯誤亦較為敏感。</span><span class="en">Frozen vocabularies resist post-training updates and remain fragile to numbers and typos.</span></p>
   </article>
 
   <article class="ov-q">
@@ -471,7 +472,7 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 
   <article class="ov-q">
     <div class="ov-label"><span class="zh">03 · 本論文採用什麼方法？</span><span class="en">03 · Proposed Method</span></div>
-    <h4><span class="zh">保留原語言模型不變，只替換「依輸入動態合併」與「即時生成詞向量」。</span><span class="en">Keep the backbone unchanged; swap in dynamic batch merging and on-the-fly vector generation.</span></h4>
+    <h4><span class="zh">本方法保留原語言模型，並新增「依輸入動態合併」與「即時生成嵌入向量」兩個步驟。</span><span class="en">Keep the backbone unchanged; swap in dynamic batch merging and on-the-fly vector generation.</span></h4>
     <div class="qviz">
       <div class="qlb"><span class="zh">實例流程：以 Table 1 的 improvement 為例</span><span class="en">Example flow on “improvement” (Table 1)</span></div>
       <div class="qflow">
@@ -484,7 +485,7 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
         <div class="qstep lm"><small><span class="zh">④ 原語言模型</span><span class="en">④ Backbone</span></small><span><span class="zh">權重不變</span><span class="en">unchanged</span></span></div>
       </div>
     </div>
-    <p><span class="zh"><mark class="talk-key">高頻相鄰片段在單詞邊界內自動合併，合併規則用完即釋放，無需預存龐大固定詞表。</mark></span><span class="en"><mark class="talk-key">Frequent within-word pairs merge per batch and are discarded afterward, avoiding a fixed expanded table.</mark></span></p>
+    <p><span class="zh"><mark class="talk-key">本方法僅合併單字內部的高頻相鄰詞元，且合併規則只適用於當前批次，因此系統無須儲存擴充詞表。</mark></span><span class="en"><mark class="talk-key">Frequent within-word pairs merge per batch and are discarded afterward, avoiding a fixed expanded table.</mark></span></p>
   </article>
 
   <article class="ov-q">
@@ -498,7 +499,7 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
         <span><b style="color:var(--navy)"><span class="zh">額外網路算力</span><span class="en">Extra network</span></b> &lt; 3.1%</span>
       </div>
     </div>
-    <p><span class="zh">輸入事先已知時表現最穩健；逐字對話生成則須改採百萬詞表搭配快速檢索的折衷方案。</span><span class="en">Excels when full inputs are known upfront; open-ended generation uses a large-vocabulary retrieval fallback.</span></p>
+    <p><span class="zh">本方法適用於輸入序列已知的情境；自回歸生成須改用 1M 靜態詞表與近似最近鄰檢索。</span><span class="en">Excels when full inputs are known upfront; open-ended generation uses a large-vocabulary retrieval fallback.</span></p>
   </article>
 </div>
 
@@ -590,7 +591,7 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 
 <!-- ============ 1.2 Merging algorithm ============ -->
 <h3 id="sec-1-2"><span class="zh">1.2 合併演算法：先合併哪一對、何時停止</span><span class="en">1.2 Merging Algorithm: Which Pair First, and When to Stop</span><span class="who p2">威辰</span></h3>
-<p><span class="zh">每一輪先統計整批文字中「同一單字內相鄰配對」的次數，合併次數最高的一對，再重新統計；做滿預先設定的 <span class="m">m</span> 次即停止。</span><span class="en">Each round counts adjacent pairs inside words across the whole batch, merges the most frequent pair, and counts again. It stops after the preset <span class="m">m</span> rounds.</span></p>
+<p><span class="zh">演算法在每一輪統計整個批次中「同一單字內相鄰配對」的出現次數，合併次數最高的配對，並重新統計。演算法執行滿預先設定的 <span class="m">m</span> 次後停止。</span><span class="en">Each round counts adjacent pairs inside words across the whole batch, merges the most frequent pair, and counts again. It stops after the preset <span class="m">m</span> rounds.</span></p>
 <div class="grid2" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)">
   <div>
   <pre class="code" style="margin:0">procedure ApplyDynamicTokenization(batch, m)
@@ -607,8 +608,8 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
   <figure><img src="figs/alg1.png" alt="Algorithm 1"><figcaption><span class="zh">Algorithm 1（附錄 A, p.14）</span><span class="en">Algorithm 1 (Appendix A, p.14)</span></figcaption></figure></details>
   </div>
   <div class="cards" style="grid-template-columns:1fr; margin:0">
-    <div class="card"><div class="h"><span class="zh">合併順序：相鄰配對次數最高者優先</span><span class="en">Order: most frequent adjacent pair first</span></div><p><span class="zh">比較的是「配對」的次數，不是單一詞元的次數。次數相同時，論文未說明先後。</span><span class="en">Frequencies are counted per pair, not per single token. The paper does not state how ties are broken.</span></p></div>
-    <div class="card"><div class="h"><span class="zh">停止條件：做滿 m 次</span><span class="en">Stopping rule: after m merges</span></div><p><span class="zh">m = 0 為原始切分；上限 m<sub>max</sub> 為每個單字都已合併完成，因為不可跨越單字合併。</span><span class="en">m = 0 keeps the original segmentation. The upper bound m<sub>max</sub> is reached when every word is fully merged, since merges never cross words.</span></p></div>
+    <div class="card"><div class="h"><span class="zh">合併順序：相鄰配對次數最高者優先</span><span class="en">Order: most frequent adjacent pair first</span></div><p><span class="zh">演算法比較「相鄰配對」的出現次數，而非單一詞元的出現次數。論文未說明次數相同時的處理順序。</span><span class="en">Frequencies are counted per pair, not per single token. The paper does not state how ties are broken.</span></p></div>
+    <div class="card"><div class="h"><span class="zh">停止條件：執行滿 m 次合併</span><span class="en">Stopping rule: after m merges</span></div><p><span class="zh">m = 0 對應原始切分。演算法不跨越單字邊界，因此每個單字均完成合併時即達到上限 m<sub>max</sub>。</span><span class="en">m = 0 keeps the original segmentation. The upper bound m<sub>max</sub> is reached when every word is fully merged, since merges never cross words.</span></p></div>
     <div class="card"><div class="h"><span class="zh">m 如何決定</span><span class="en">How m is chosen</span></div><p><span class="zh">XLM-R 訓練：固定縮減比例（XNLI 50%、UNER 75%），或每批隨機抽樣。Mistral-7B：測試 0% 至 100% 的縮減比例。</span><span class="en">XLM-R training: a fixed reduction ratio (XNLI 50%, UNER 75%) or one random draw per batch. Mistral-7B: reduction ratios from 0% to 100% are tested.</span></p></div>
   </div>
 </div>
@@ -648,11 +649,11 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 
 <!-- ============ 1.3 Embedding prediction ============ -->
 <h3 id="sec-1-3"><span class="zh">1.3 即時嵌入：為何不直接以單字作為詞元</span><span class="en">1.3 Embedding Prediction: Why Not Use Words as Tokens Directly</span><span class="who p2">威辰</span></h3>
-<p><span class="zh">合併到上限時，切分結果確實等於原來的單字，論文的 −22.5%（XNLI）與 −26.4%（UNER）即為此設定。困難不在切分，而在模型沒有這些單字的嵌入向量。</span><span class="en">At the upper bound the segmentation does equal the original words; the paper’s −22.5% (XNLI) and −26.4% (UNER) are measured there. The difficulty is not the segmentation but that the model has no embeddings for these words.</span></p>
+<p><span class="zh">合併達到上限時，切分結果等於原始單字；論文的 −22.5%（XNLI）與 −26.4%（UNER）即採用此設定。因此，本論文的主要貢獻並非切分結果，而是為詞表未收錄的單字提供嵌入向量。</span><span class="en">At the upper bound the segmentation does equal the original words; the paper’s −22.5% (XNLI) and −26.4% (UNER) are measured there. The difficulty is not the segmentation but that the model has no embeddings for these words.</span></p>
 <div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-  <div class="card bad"><div class="h"><span class="zh">直接輸入單字：查不到向量</span><span class="en">Words as input: no embedding</span></div><p><span class="zh">原詞表沒有 <code>improvement</code>，所以才會切成 <code>im</code>、<code>prove</code>、<code>ment</code>。整個單字沒有對應的嵌入向量，模型無法讀入。</span><span class="en"><code>improvement</code> is not in the original vocabulary, which is why it is split into <code>im</code>, <code>prove</code>, <code>ment</code>. The whole word has no embedding, so the model cannot read it.</span></p></div>
-  <div class="card bad"><div class="h"><span class="zh">把所有單字加入詞表：嵌入矩陣過大</span><span class="en">All words in the vocabulary: too large</span></div><p><span class="zh">嵌入矩陣最高可佔模型參數 93%，新向量須另行訓練，且仍有未收錄的單字（§2）。</span><span class="en">The embedding matrix can reach 93% of model parameters, new embeddings need further training, and some words are still missing (§2).</span></p></div>
-  <div class="card good"><div class="h"><span class="zh">本論文：由超網路即時計算向量</span><span class="en">This paper: compute it on the fly</span></div><p><span class="zh">任何合併後的詞元都能取得向量，不必固定詞表。m 也可調整：Mistral-7B 在縮減 40–50% 時，與基準的差距最小（§5）。</span><span class="en">Any merged token gets an embedding without a fixed vocabulary. m is also adjustable: Mistral-7B is closest to the baseline at 40–50% reduction (§5).</span></p></div>
+  <div class="card bad"><div class="h"><span class="zh">直接輸入單字：缺少嵌入向量</span><span class="en">Words as input: no embedding</span></div><p><span class="zh">分詞器僅切分詞表未收錄的單字。未收錄的單字沒有對應的嵌入向量，因此模型無法直接讀取。Table 1 的切分為論文的示意；XLM-R 的實際詞表已收錄 <code>improvement</code>。</span><span class="en">A tokenizer splits only words that its vocabulary lacks. Such a word has no embedding, so the model cannot read it directly. The splits in Table 1 are illustrative; the actual XLM-R vocabulary contains <code>improvement</code>.</span></p></div>
+  <div class="card bad"><div class="h"><span class="zh">將所有單字加入詞表：嵌入矩陣過大</span><span class="en">All words in the vocabulary: too large</span></div><p><span class="zh">嵌入矩陣最高可占模型參數的 93%；新增向量需要額外訓練，且詞表仍無法涵蓋所有單字（§2）。</span><span class="en">The embedding matrix can reach 93% of model parameters, new embeddings need further training, and some words are still missing (§2).</span></p></div>
+  <div class="card good"><div class="h"><span class="zh">本論文：由超網路即時計算向量</span><span class="en">This paper: compute it on the fly</span></div><p><span class="zh">超網路為任何合併後的詞元計算向量，因此本方法不需要固定詞表。使用者亦可調整 m：Mistral-7B 在相對縮減 40–50% 時與基準的差距最小（§5）。</span><span class="en">Any merged token gets an embedding without a fixed vocabulary. m is also adjustable: Mistral-7B is closest to the baseline at 40–50% reduction (§5).</span></p></div>
 </div>
 
 <!-- ===== DARK ESPRESSO CARD 2: Eq (3) ===== -->
@@ -804,9 +805,9 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 <figcaption><span class="zh">Figure 2：XNLI 準確率。(a) 13 種語言平均；(b) 英文。橫軸 0% = 原始子詞，100% = 詞級切分。</span><span class="en">Figure 2: XNLI accuracy. (a) 13-language mean; (b) English. x-axis: 0% = original subwords, 100% = word level.</span></figcaption>
 </figure>
 <div class="note"><ul>
-<li><span class="zh">(a) 紅色曲線（固定 50% 縮減）表現最佳，在 40% 縮減以內緊貼基準線</span><span class="en">(a) Red curve (fixed 50%) performs best, closely tracking the baseline up to ≈40%</span></li>
+<li><span class="zh">(a) 紅色曲線（固定 50% 縮減）的準確率最高，且在 40% 縮減以內與基準相近</span><span class="en">(a) Red curve (fixed 50%) performs best, closely tracking the baseline up to ≈40%</span></li>
 <li><span class="zh">(b) 綠色曲線（均勻抽樣 m）走勢平穩：達 84.3%（對比基準 84.8%）</span><span class="en">(b) Green curve (sampled m) remains nearly flat at 84.3% vs. 84.8% baseline</span></li>
-<li><span class="zh">橘色曲線（FVT）持續下滑，在詞級切分僅得 68.2%</span><span class="en">Orange curve (FVT) degrades monotonically to 68.2% at word level</span></li>
+<li><span class="zh">橘色曲線（FVT）持續下降，在詞級切分時準確率為 68.2%</span><span class="en">Orange curve (FVT) degrades monotonically to 68.2% at word level</span></li>
 </ul></div>
 
 <h3><span class="zh">3.5 計算量分析：超網路 FLOPs 佔比低於 3.1%（Table 4、Table 11；壓縮上界剖析見 <a href="#backup-exp">Backup B-2</a>）</span><span class="en">3.5 Compute Analysis: HN Overhead Below 3.1% (Tables 4 &amp; 11; Ceiling Analysis in <a href="#backup-exp">Backup B-2</a>)</span></h3>
@@ -924,6 +925,103 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 <span class="zh">在不更動語言模型骨幹的前提下，結合<b>批次內動態合併</b>與<b>預訓練超網路</b>重新設計輸入切分與向量嵌入機制：在序列已知情境（Encoder、Prefill、Scoring）能大幅縮減長度且效能損失極微；自回歸生成則暫以 1M 詞表與 ScaNN 檢索作為折衷方案（未來方向見 <a href="#backup-exp" style="color:#f0b27a">Backup B-2</a>）。</span><span class="en">Leaving the pretrained LM backbone unmodified, <b>in-batch BPE merging + a pretrained hypernetwork</b> decouple segmentation from fixed pretraining tables: sequence length drops substantially on known-input tasks at minimal cost, while autoregressive generation employs a 1M-vocabulary ScaNN compromise (future directions in <a href="#backup-exp" style="color:#f0b27a">Backup B-2</a>).</span></div>
 <div class="say"><span class="zh">「詞元邊界無需在預訓練階段即永久固定。」</span><span class="en">“Token boundaries need not be permanently fixed at pretraining time.”</span></div>
 </section>
+
+<!-- EXT:BEGIN -->
+<section id="ext">
+<h2><span class="no">6</span><span class="zh">延伸實驗：重現、新模型與改良方法</span><span class="en">Our Experiments: Reproduction, Newer Models and Improvements</span></h2>
+<p class="lede"><span class="zh">本節以自行撰寫的程式驗證三個方向。合併至詞級可縮減 22.5% 的序列長度，準確率降低約 2 個百分點；詞彙量約 25 萬的 Qwen3.5 仍可縮減 29.9%；延後合併在相近計算量下取得較高的準確率。</span><span class="en">We test three directions with our own code. Word-level merging shortens sequences by 22.5% at a cost of about 2 points; Qwen3.5 (about 250k tokens) still shrinks by 29.9%; late merging is more accurate at similar computation.</span></p>
+<h3 id="sec-6-1"><span class="zh">6.1 實驗設計</span><span class="en">6.1 Experimental Design</span></h3>
+<div class="note"><ul>
+<li><span class="zh"><b>模型與資料</b>：本實驗採用 XLM-R-base、作者公開的 ZeTT 超網路與 XNLI 資料集。適配器僅以英文資料訓練，並於 13 種語言的驗證集評測，每種語言包含 2,490 題。</span><span class="en"><b>Model and data</b>: XLM-R-base, the authors' public ZeTT hypernetwork, and XNLI. Adapters are trained on English only and evaluated on the validation split of 13 languages (2,490 items each).</span></li>
+<li><span class="zh"><b>參數選擇</b>：本實驗僅以測試集的英文、土耳其文與史瓦希利語選擇參數，正式結果取自驗證集，兩者沒有重疊。</span><span class="en"><b>Parameter selection</b>: only the English, Turkish and Swahili test splits are used for tuning; reported results come from the disjoint validation split.</span></li>
+<li><span class="zh"><b>實作查核</b>：超網路的輸出與公開模型完全一致；Table 1 英文例句的詞元數為 12／10／8／6，與論文相符；13 種語言的詞級縮減率與論文 Table 2 的差距均不超過 0.1 個百分點。</span><span class="en"><b>Checks</b>: hypernetwork outputs match the public model exactly; the English example of Table 1 yields 12/10/8/6 tokens as in the paper; word-level reductions in 13 languages are within 0.1 points of Table 2.</span></li>
+<li><span class="zh"><b>與論文的差異</b>：本實驗訓練 3 輪、每步 128 筆、LoRA rank 32；論文訓練 10 至 15 輪、每步 32 筆。固定 50% 縮減的適配器另加入 500 步學習率暖身，原因為未加入暖身時損失無法下降。</span><span class="en"><b>Differences from the paper</b>: 3 epochs, batch size 128 and LoRA rank 32 here, versus 10–15 epochs and batch size 32 in the paper. The fixed-50% adapter additionally uses 500 warm-up steps because its loss did not decrease without them.</span></li>
+<li><span class="zh"><b>統計方法</b>：信賴區間以題目為單位進行 4,000 次配對重抽，同一題的 13 種翻譯一併抽取。每個設定僅訓練 1 次，因此信賴區間不包含訓練隨機性。</span><span class="en"><b>Statistics</b>: 95% intervals use 4,000 paired resamples over items, with the 13 translations of an item drawn together. Each setting is trained once, so the intervals exclude training randomness.</span></li>
+</ul></div>
+
+<h3 id="sec-6-2"><span class="zh">6.2 方向一：動態合併對詞元數與準確率的影響</span><span class="en">6.2 Direction 1: Effect of Merging on Token Count and Accuracy</span></h3>
+<div class="grid2">
+<figure>
+<div class="chart" data-spec='{"kind": "line", "height": 300, "mr": 150, "decimals": 1, "xLabel": {"zh": "相對縮減比例（%）", "en": "Relative reduction (%)"}, "yLabel": {"zh": "平均準確率（%）", "en": "Mean accuracy (%)"}, "yMin": 67, "yMax": 74, "xMin": 0, "xMax": 100, "unit": "%", "series": [{"name": {"zh": "抽樣訓練 · HN", "en": "Sampled · HN"}, "color": "s3", "points": [[0, 73.55], [20.0, 73.5], [40.0, 73.1], [60.0, 72.75], [80.0, 72.31], [100, 71.16]]}, {"name": {"zh": "未適配 · HN", "en": "Task · HN"}, "color": "s1", "points": [[0, 73.13], [20.0, 73.01], [40.0, 72.8], [60.0, 72.31], [80.0, 71.73], [100, 70.26]]}, {"name": {"zh": "未適配 · FVT", "en": "Task · FVT"}, "color": "s2", "points": [[0, 72.98], [20.0, 72.15], [40.0, 71.11], [60.0, 69.92], [80.0, 69.49], [100, 68.43]]}]}'></div>
+<figcaption><span class="zh">XNLI 13 種語言的平均準確率；縱軸由 67% 起始。100% 代表詞級，序列長度縮減 22.5%</span><span class="en">Mean XNLI accuracy over 13 languages; the y-axis starts at 67%. 100% is word level, a 22.5% shorter sequence</span></figcaption>
+</figure>
+<div><table><tr><th><span class="zh">設定</span><span class="en">Setting</span></th><th><span class="zh">論文</span><span class="en">Paper</span></th><th><span class="zh">本實驗</span><span class="en">Ours</span></th></tr>
+<tr><td>(1) <span class="zh">原始子詞、原向量</span><span class="en">Original subwords, original embeddings</span></td><td>73.9</td><td>73.0</td></tr>
+<tr><td>(3) <span class="zh">詞級、超網路、未適配合併</span><span class="en">Word level, HN, task adapter</span></td><td>71.1</td><td>70.3</td></tr>
+<tr><td>(4) <span class="zh">詞級、子詞平均</span><span class="en">Word level, FVT</span></td><td>68.2</td><td>68.4</td></tr>
+<tr><td>(5) <span class="zh">詞級、超網路、固定 50% 訓練</span><span class="en">Word level, HN, fixed 50% training</span></td><td>72.0</td><td>71.0</td></tr>
+<tr><td>(6) <span class="zh">詞級、超網路、抽樣比例訓練</span><span class="en">Word level, HN, sampled-ratio training</span></td><td>71.2</td><td>71.2</td></tr>
+<tr><td><span class="zh">詞級序列長度變化</span><span class="en">Word-level length change</span></td><td>−22.5%</td><td>−22.5%</td></tr></table></div>
+</div>
+<div class="note"><ul>
+<li><span class="zh"><b>詞元數確實減少</b>：合併至詞級時，序列長度平均縮減 22.5%，與論文相同。</span><span class="en"><b>Token count decreases</b>: word-level merging shortens sequences by 22.5% on average, identical to the paper.</span></li>
+<li><span class="zh"><b>準確率隨縮減比例下降</b>：未適配合併的模型在詞級降低 2.7 個百分點；加入合併訓練後，降幅為 1.8 至 1.9 個百分點。</span><span class="en"><b>Accuracy decreases with reduction</b>: the task adapter loses 2.7 points at word level; training with merges limits the loss to 1.8–1.9 points.</span></li>
+<li><span class="zh"><b>中等縮減幾乎沒有損失</b>：固定 50% 訓練的適配器在 40% 相對縮減時，與基準的差距為 +0.07（−0.34 ~ +0.49） 個百分點，信賴區間包含 0；此時序列長度縮減 9.1%。</span><span class="en"><b>Moderate reduction is nearly free</b>: at 40% relative reduction the fixed-50% adapter differs from the baseline by +0.07 (−0.34 ~ +0.49) points, an interval that includes 0, with sequences 9.1% shorter.</span></li>
+<li><span class="zh"><b>重現結果與論文的趨勢一致</b>：各設定的排序大致相符；本實驗的準確率普遍低於論文約 0 至 1 個百分點，訓練輪數較少為可能原因，本實驗未驗證此原因。</span><span class="en"><b>The trend is reproduced</b>: the ordering of settings broadly agrees; our accuracies are about 0–1 point lower. Shorter training is a possible cause that we did not test.</span></li>
+</ul></div>
+
+<h3 id="sec-6-3"><span class="zh">6.3 方向二：詞彙量較大的新模型是否仍有效果</span><span class="en">6.3 Direction 2: Does It Still Help Newer Models with Larger Vocabularies?</span></h3>
+<div class="grid2">
+<figure>
+<div class='chart' data-spec='{"kind": "dot", "decimals": 1, "min": 0, "max": 65, "labelWidth": 140, "rowHeight": 40, "unit": "%", "series": [{"name": {"zh": "英文", "en": "English"}, "color": "s2"}, {"name": {"zh": "其他 12 種語言平均", "en": "Mean of 12 other languages"}, "color": "s1"}], "rows": [{"label": "Mistral-7B（32,000）", "values": [14.4, 60.2]}, {"label": "Qwen3（151,665）", "values": [7.7, 48.3]}, {"label": "Qwen3.5（248,066）", "values": [7.4, 34.5]}, {"label": "XLM-R（250,002）", "values": [16.1, 25.0]}]}'></div>
+<figcaption><span class="zh">合併至詞級時的最大詞元縮減率；括號內為詞彙量，資料為 XNLI 驗證集</span><span class="en">Maximum token reduction at word level; vocabulary size in parentheses; XNLI validation data</span></figcaption>
+</figure>
+<figure>
+<div class="chart" data-spec='{"kind": "line", "height": 300, "mr": 130, "decimals": 1, "xLabel": {"zh": "各層處理詞元數的縮減率（%）", "en": "Reduction in tokens processed per layer (%)"}, "yLabel": {"zh": "平均準確率（%）", "en": "Mean accuracy (%)"}, "yMin": 62, "yMax": 78, "xMin": 0, "xMax": 30, "unit": "%", "series": [{"name": {"zh": "延後合併", "en": "Late merging"}, "color": "s3", "points": [[0.0, 76.0], [4.6, 75.69], [9.0, 75.36], [13.5, 75.02], [18.0, 74.35], [22.4, 74.14]]}, {"name": {"zh": "向量預測", "en": "Predicted emb."}, "color": "s1", "points": [[0.0, 76.1], [6.1, 75.48], [12.0, 74.65], [18.0, 73.6], [23.9, 72.46], [29.9, 70.58]]}, {"name": {"zh": "子詞平均", "en": "FVT"}, "color": "s2", "points": [[0.0, 75.6], [6.1, 73.64], [12.0, 70.69], [18.0, 68.46], [23.9, 66.63], [29.9, 62.93]]}], "xTicks": [0, 5, 10, 15, 20, 25, 30]}'></div>
+<figcaption><span class="zh">Qwen3.5-0.8B 於 XNLI 13 種語言的平均準確率；縱軸由 62% 起始</span><span class="en">Qwen3.5-0.8B, mean XNLI accuracy over 13 languages; the y-axis starts at 62%</span></figcaption>
+</figure>
+</div>
+<table><tr><th><span class="zh">Qwen3.5-0.8B 的設定</span><span class="en">Qwen3.5-0.8B setting</span></th><th><span class="zh">原始子詞</span><span class="en">Original subwords</span></th><th><span class="zh">40% 縮減</span><span class="en">40% reduction</span></th><th><span class="zh">詞級</span><span class="en">Word level</span></th><th><span class="zh">詞級的各層詞元縮減率</span><span class="en">Per-layer token reduction, word level</span></th></tr>
+<tr><td><span class="zh">子詞平均（FVT），未適配合併</span><span class="en">FVT, task adapter</span></td><td>75.6</td><td>70.7</td><td>62.9</td><td>−29.9%</td></tr>
+<tr><td><span class="zh">向量預測，未適配合併</span><span class="en">Predicted embeddings, task adapter</span></td><td>75.6</td><td>74.0</td><td>70.0</td><td>−29.9%</td></tr>
+<tr><td><span class="zh">向量預測，固定 50% 訓練</span><span class="en">Predicted embeddings, fixed 50% training</span></td><td>76.1</td><td>74.6</td><td>70.6</td><td>−29.9%</td></tr>
+<tr><td><span class="zh">延後合併（第 6 層），固定 50% 訓練</span><span class="en">Late merging (layer 6), fixed 50% training</span></td><td>76.0</td><td>75.4</td><td>74.1</td><td>−22.4%</td></tr></table>
+<div class="note"><ul>
+<li><span class="zh"><b>詞彙量增加會縮小效果，但效果仍然存在</b>：Mistral-7B 的非英語平均縮減率為 60.2%，Qwen3.5 為 34.5%。Qwen3.5 的英文縮減率僅 7.4%，因此英文的效益有限。</span><span class="en"><b>A larger vocabulary shrinks the benefit but does not remove it</b>: the non-English mean falls from 60.2% (Mistral-7B) to 34.5% (Qwen3.5). English gains only 7.4% on Qwen3.5.</span></li>
+<li><span class="zh"><b>詞彙量並非唯一因素</b>：XLM-R 與 Qwen3.5 的詞彙量相近，縮減率卻不同；訓練語料與切分規則的差異為可能原因，本實驗未驗證此原因。Qwen 系列另將數字逐一切分，此部分亦計入縮減率。</span><span class="en"><b>Vocabulary size is not the only factor</b>: XLM-R and Qwen3.5 have similar sizes but different reductions; differences in training data and splitting rules are a possible cause that we did not test. Qwen also splits every digit, which is included in its reduction.</span></li>
+<li><span class="zh"><b>延後合併在 Qwen3.5 的準確率最高</b>：延後合併的詞級準確率為 74.1%，向量預測為 70.6%。延後合併的各層詞元縮減 22.4%；向量預測在相近計算量（縮減 23.9%）的準確率為 72.5%。</span><span class="en"><b>Late merging is most accurate on Qwen3.5</b>: 74.1% at word level versus 70.6% for predicted embeddings. It processes 22.4% fewer tokens per layer; predicted embeddings reach 72.5% at similar computation (23.9% fewer).</span></li>
+<li><span class="zh"><b>準確率仍有損失</b>：延後合併的詞級準確率較同一適配器的原始子詞低 1.9 個百分點，較未訓練合併的基準（75.6%）低 1.5 個百分點。</span><span class="en"><b>Accuracy still drops</b>: word-level late merging is 1.9 points below the same adapter on original subwords and 1.5 points below the task-adapter baseline (75.6%).</span></li>
+<li><span class="zh"><b>實作限制</b>：Qwen3.5 沒有公開的超網路，因此本實驗以 XNLI 測試集句子自行訓練小型向量預測網路，且不使用標籤。該網路的訓練資料與評測資料屬於同一領域，其結果不代表完整超網路在其他領域的效能。此組實驗未計算信賴區間。</span><span class="en"><b>Limitation</b>: no public hypernetwork exists for Qwen3.5, so we trained a small embedding predictor on unlabeled XNLI test sentences. Training and evaluation share one domain, so results do not represent a full hypernetwork in other domains. No confidence intervals were computed for this group.</span></li>
+</ul></div>
+
+<h3 id="sec-6-4"><span class="zh">6.4 方向三：改良方法</span><span class="en">6.4 Direction 3: Improved Methods</span></h3>
+<div class="cards">
+<div class="card warn"><div class="h"><span class="zh">A. 可靠度加權合併</span><span class="en">A. Reliability-Weighted Merging</span></div><p><span class="zh">合併分數由「出現次數」改為「出現次數 × 向量可靠度」。可靠度比較合併前後在第 6 層的表徵，不需要標籤。</span><span class="en">The merge score becomes count × embedding reliability, where reliability compares layer-6 representations before and after merging. No labels are needed.</span></p></div>
+<div class="card good"><div class="h"><span class="zh">B. 一致性蒸餾</span><span class="en">B. Consistency Distillation</span></div><p><span class="zh">教師模型讀取原始子詞，學生模型讀取合併後詞元，並學習教師模型的輸出機率。訓練使用測試集句子，不使用標籤。</span><span class="en">A teacher reads the original subwords; the student reads merged tokens and matches the teacher's output distribution. Training uses unlabeled test-split sentences.</span></p></div>
+<div class="card good"><div class="h"><span class="zh">C. 延後合併</span><span class="en">C. Late Merging</span></div><p><span class="zh">前 3 層處理原始子詞，其後將同一詞元的位置取平均，再由其餘 9 層處理。此方法不需要超網路，概念與 Token Merging（ToMe）相近。</span><span class="en">The first 3 layers process original subwords; positions of one merged token are then averaged for the remaining 9 layers. No hypernetwork is needed. The idea is close to Token Merging (ToMe).</span></p></div>
+</div>
+<div class="grid2">
+<figure>
+<div class="chart" data-spec='{"kind": "line", "height": 300, "mr": 150, "decimals": 1, "xLabel": {"zh": "各層處理詞元數的縮減率（%）", "en": "Reduction in tokens processed per layer (%)"}, "yLabel": {"zh": "平均準確率（%）", "en": "Mean accuracy (%)"}, "yMin": 70, "yMax": 74, "xMin": 0, "xMax": 24, "unit": "%", "series": [{"name": {"zh": "C. 延後合併", "en": "C. Late merging"}, "color": "s3", "points": [[0.0, 73.5], [3.5, 73.37], [6.8, 72.99], [10.2, 72.61], [13.6, 72.78], [16.9, 72.68]]}, {"name": {"zh": "B. 一致性蒸餾", "en": "B. Distillation"}, "color": "s2", "points": [[0.0, 73.58], [4.6, 73.52], [9.1, 73.3], [13.6, 72.85], [18.1, 72.49], [22.5, 71.53]]}, {"name": {"zh": "論文方法（50%）", "en": "Paper (fixed 50%)"}, "color": "s1", "points": [[0.0, 73.42], [4.6, 73.23], [9.1, 73.05], [13.6, 72.5], [18.1, 72.03], [22.5, 71.05]]}], "xTicks": [0, 5, 10, 15, 20]}'></div>
+<figcaption><span class="zh">以相同計算量比較三種方法；縱軸由 70% 起始</span><span class="en">Three methods compared at equal computation; the y-axis starts at 70%</span></figcaption>
+</figure>
+<div><table><tr><th><span class="zh">比較（準確率差距，百分點）</span><span class="en">Comparison (accuracy difference, points)</span></th><th><span class="zh">差距（95% 信賴區間）</span><span class="en">Difference (95% CI)</span></th></tr>
+<tr><td><span class="zh">A 對論文方法，60% 縮減</span><span class="en">A vs. paper, 60% reduction</span></td><td><span class="zh">+0.11（−0.12 ~ +0.32）</span><span class="en">+0.11 (−0.12 ~ +0.32)</span></td></tr>
+<tr><td><span class="zh">B 對論文方法，詞級</span><span class="en">B vs. paper, word level</span></td><td><span class="zh">+0.48（+0.10 ~ +0.86）</span><span class="en">+0.48 (+0.10 ~ +0.86)</span></td></tr>
+<tr><td><span class="zh">B 僅使用英文句子，詞級</span><span class="en">B with English sentences only, word level</span></td><td><span class="zh">+0.39（+0.05 ~ +0.75）</span><span class="en">+0.39 (+0.05 ~ +0.75)</span></td></tr>
+<tr><td><span class="zh">C 對論文方法，詞級</span><span class="en">C vs. paper, word level</span></td><td><span class="zh">+1.63（+1.11 ~ +2.16）</span><span class="en">+1.63 (+1.11 ~ +2.16)</span></td></tr>
+<tr><td><span class="zh">C 詞級對論文方法 80% 縮減（計算量相近）</span><span class="en">C word level vs. paper at 80% (similar computation)</span></td><td><span class="zh">+0.65（+0.10 ~ +1.21）</span><span class="en">+0.65 (+0.10 ~ +1.21)</span></td></tr>
+<tr><td><span class="zh">C 詞級對原始子詞基準</span><span class="en">C word level vs. subword baseline</span></td><td><span class="zh">−0.30（−0.83 ~ +0.25）</span><span class="en">−0.30 (−0.83 ~ +0.25)</span></td></tr>
+<tr><td><span class="zh">B 與 C 合併使用對 C</span><span class="en">B + C vs. C</span></td><td><span class="zh">−0.05（−0.53 ~ +0.41）</span><span class="en">−0.05 (−0.53 ~ +0.41)</span></td></tr></table></div>
+</div>
+<div class="note"><ul>
+<li><span class="zh"><b>C 的整體效果最佳</b>：延後合併在詞級達到 72.7%，各層處理的詞元數縮減 16.9%。論文方法在相近計算量（縮減 18.1%）的準確率為 72.0%。</span><span class="en"><b>C performs best overall</b>: late merging reaches 72.7% at word level with 16.9% fewer tokens processed per layer. The paper's method reaches 72.0% at similar computation (18.1% fewer).</span></li>
+<li><span class="zh"><b>C 仍有準確率損失</b>：同一適配器在原始子詞的準確率為 73.5%，因此合併本身造成 0.8 個百分點的下降。C 的節省量亦低於論文方法的 22.5%，因為前 3 層仍處理原始長度。</span><span class="en"><b>C still loses accuracy</b>: the same adapter scores 73.5% on original subwords, so merging costs 0.8 points. C also saves less than the paper's 22.5% because the first 3 layers keep the original length.</span></li>
+<li><span class="zh"><b>B 的改善幅度小但為正值</b>：僅使用英文句子時亦有相近效果，因此改善主要來自蒸餾；本實驗無法證明多語言句子具有額外效果。</span><span class="en"><b>B gives a small positive gain</b>: English-only sentences give a similar gain, so distillation itself explains most of it. An extra effect of multilingual sentences is not demonstrated.</span></li>
+<li><span class="zh"><b>A 沒有可辨識的效果</b>：在 20% 至 80% 的 8 組比較中，信賴區間全部包含 0，因此本報告不建議採用。</span><span class="en"><b>A has no detectable effect</b>: all 8 intervals from 20% to 80% reduction include 0, so we do not recommend it.</span></li>
+<li><span class="zh"><b>B 與 C 合併使用沒有進一步改善</b>。</span><span class="en"><b>Combining B and C gives no further improvement</b>.</span></li>
+</ul></div>
+
+<h3 id="sec-6-5"><span class="zh">6.5 結論與限制</span><span class="en">6.5 Conclusions and Limitations</span></h3>
+<div class="note"><ul>
+<li><span class="zh"><b>方向一</b>：動態合併能減少詞元數，準確率則隨縮減比例下降；縮減約 9% 的序列長度時，本實驗未觀察到可辨識的損失。</span><span class="en"><b>Direction 1</b>: merging reduces tokens and accuracy falls as reduction grows; at about 9% shorter sequences we observe no detectable loss.</span></li>
+<li><span class="zh"><b>方向二</b>：詞彙量較大的新模型仍可受益，效益集中於非英語語言。</span><span class="en"><b>Direction 2</b>: newer models with larger vocabularies still benefit, mainly in non-English languages.</span></li>
+<li><span class="zh"><b>方向三</b>：延後合併在 XLM-R 與 Qwen3.5 的準確率均高於計算量相近的詞元向量替換方法，且不需要超網路。</span><span class="en"><b>Direction 3</b>: at similar computation, late merging outperforms embedding replacement on both XLM-R and Qwen3.5, without a hypernetwork.</span></li>
+<li><span class="zh"><b>適用範圍</b>：本實驗僅涵蓋 XNLI 分類任務，未測試序列標註與文字生成；Qwen3.5 僅測試 0.8B 規模。</span><span class="en"><b>Scope</b>: only XNLI classification is covered; sequence labelling and generation are untested, and only the 0.8B size of Qwen3.5 is tested.</span></li>
+<li><span class="zh"><b>計算量的定義</b>：本報告以各層處理的詞元數估算計算量，未測量實際推論時間；合併與向量預測的額外時間亦未計入。</span><span class="en"><b>Computation measure</b>: computation is estimated from tokens processed per layer. Wall-clock time, merging and embedding prediction overhead were not measured.</span></li>
+</ul></div>
+</section>
+<!-- EXT:END -->
 
 <div class="backup-divider">
   <div class="b-tag">Backup &amp; Appendix</div>
@@ -1049,7 +1147,7 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 <p class="chapter-lead"><span class="zh">彙整既有方法缺陷對照表、Table 1 跨語言示例、詞元數隨合併次數的變化、訓練抽樣策略曲線、Table 6 超參數與 Decoder 延伸消融分析。</span><span class="en">Consolidates the prior-work defect table, Table 1 chips, token counts across merges, training strategy charts, Table 6 hyperparameters, and decoder ablations.</span></p>
 
 <h3><span class="zh">B2.1 整體推論管線與既有方法缺點剖析（為何傳統方法不足？）</span><span class="en">B2.1 End-to-End Pipeline &amp; Why Prior Methods Fall Short</span><span class="who p1">哲瑋</span></h3>
-<p class="small"><span class="zh">既有方法主要卡在「<b>序列變長或嵌入矩陣變大</b>」與「<b>切分規則固定，無法隨每批輸入調整</b>」兩項限制；下表以 <span class="n">✗</span> 標出各既有方法未能同時滿足的缺口。</span><span class="en">Prior approaches either lengthen sequences or enlarge the embedding matrix, and their segmentation does not adapt to each batch (<span class="n">✗</span> marks unmet requirements).</span></p>
+<p class="small"><span class="zh">既有方法主要受限於「<b>序列變長或嵌入矩陣變大</b>」與「<b>切分規則固定，無法隨每批輸入調整</b>」兩項因素；下表以 <span class="n">✗</span> 標出各既有方法未能同時滿足的缺口。</span><span class="en">Prior approaches either lengthen sequences or enlarge the embedding matrix, and their segmentation does not adapt to each batch (<span class="n">✗</span> marks unmet requirements).</span></p>
 <div class="flow">
   <div class="node"><b><span class="zh">輸入文本</span><span class="en">Input Text</span></b><span class="s"><span class="zh">單一輸入批次</span><span class="en">single batch</span></span></div>
   <div class="arr"></div>
@@ -1224,13 +1322,46 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 <div class="cards" style="margin-top:12px">
  <div class="card"><div class="ic"><span class="zh">未來方向 01</span><span class="en">Future 01</span></div><div class="h"><span class="zh">真正動態化的自回歸生成</span><span class="en">Truly Dynamic Autoregressive Generation</span></div><p><span class="zh">將動態詞元合併整合進解碼過程，支援動態更新的 <span class="m">𝒱<sub>large</sub></span></span><span class="en">Integrate dynamic merging directly into decoding</span></p></div>
  <div class="card"><div class="ic"><span class="zh">未來方向 02</span><span class="en">Future 02</span></div><div class="h"><span class="zh">n-shot 分詞器遷移</span><span class="en">n-Shot Tokenizer Transfer</span></div><p><span class="zh">超越純零樣本設定，透過少量微調彌合 HN 與原始嵌入之間的落差</span><span class="en">Close the HN-vs-original embedding gap via few-shot tuning</span></p></div>
- <div class="card"><div class="ic"><span class="zh">未來方向 03</span><span class="en">Future 03</span></div><div class="h"><span class="zh">解耦任務適配與分詞適應</span><span class="en">Disentangling Task and Tokenization Adaptation</span></div><p><span class="zh">目前初步分拆嘗試表現欠佳，仍具備深入研究價值</span><span class="en">Preliminary trials were suboptimal; warrants deeper investigation</span></p></div>
+ <div class="card"><div class="ic"><span class="zh">未來方向 03</span><span class="en">Future 03</span></div><div class="h"><span class="zh">解耦任務適配與分詞適應</span><span class="en">Disentangling Task and Tokenization Adaptation</span></div><p><span class="zh">作者的初步實驗未獲得理想結果，並將此議題列為未來研究方向</span><span class="en">Preliminary trials were suboptimal; warrants deeper investigation</span></p></div>
 </div>
 </section>
 
 <section id="qa">
 <h2><span class="no">B3</span><span class="zh">預期問答與專有名詞</span><span class="en">Anticipated Q&amp;A and Glossary</span><span class="who" style="background:var(--sand);color:var(--ink2)"><span class="zh">依主題分工回應</span><span class="en">Assigned by Section</span></span></h2>
-<p class="lede"><span class="zh">預期口試提問解析與本論文關鍵術語定義。</span><span class="en">Prepared responses for anticipated questions and formal definitions of key terminology.</span></p>
+<p class="lede"><span class="zh">本節收錄課堂提問、預期提問與關鍵術語定義。</span><span class="en">Questions raised in class, anticipated questions, and formal definitions of key terminology.</span></p>
+
+<details class="qa" open><summary><span class="zh">課堂提問一：演算法依何種順序合併詞元？</span><span class="en">Class question 1: In what order does the algorithm merge tokens?</span> <span class="who p2">威辰</span></summary>
+<div><div class="zh"><ul>
+<li>演算法統計批次內所有「同一單字內相鄰配對」的出現次數。</li>
+<li>演算法選取次數最高的配對，並在整個批次中合併該配對。</li>
+<li>演算法以合併後的序列重新統計次數，再執行下一輪合併。</li>
+<li>排序對象為配對次數。演算法不會先選取次數最高的單一詞元，再檢查其相鄰詞元。</li>
+</ul></div><div class="en"><ul>
+<li>The algorithm counts every adjacent pair inside a word across the batch.</li>
+<li>It selects the most frequent pair and merges it everywhere in the batch.</li>
+<li>It recounts on the merged sequences before the next round.</li>
+<li>It ranks pairs. It does not pick the most frequent single token first and then look at its neighbours.</li>
+</ul></div></div></details>
+
+<details class="qa" open><summary><span class="zh">課堂提問二：演算法在何種條件下停止？</span><span class="en">Class question 2: When does the algorithm stop?</span> <span class="who p2">威辰</span></summary>
+<div><div class="zh"><ul>
+<li>使用者預先設定合併次數 m，演算法執行滿 m 次後停止。</li>
+<li>若所有單字均已合併完成，演算法沒有可用的配對，因此提前停止。</li>
+</ul></div><div class="en"><ul>
+<li>The user sets the merge count m in advance; the algorithm stops after m merges.</li>
+<li>If every word is already fully merged, no pair remains and the algorithm stops early.</li>
+</ul></div></div></details>
+
+<details class="qa" open><summary><span class="zh">課堂提問三：若合併結果等於原始單字，為何不直接以單字作為詞元？</span><span class="en">Class question 3: If merging returns the original words, why not use words as tokens directly?</span> <span class="who p2">威辰</span></summary>
+<div><div class="zh"><ul>
+<li>合併達到上限時，切分結果確實等於原始單字；此時可直接以單字切分取代合併步驟。</li>
+<li>模型仍缺少未收錄單字的嵌入向量。超網路須依據子詞計算該向量，因此系統仍需要原始分詞器。</li>
+<li>m 低於上限時，部分單字維持子詞形式，因此切分結果不等於原始單字。此設定可在長度與準確率之間取得平衡。</li>
+</ul></div><div class="en"><ul>
+<li>At the upper bound the result does equal the original words, and splitting on words could replace the merging step.</li>
+<li>The model still has no embedding for a word outside its vocabulary. The hypernetwork computes one from the subwords, so the original tokenizer is still required.</li>
+<li>Below the upper bound some words remain split, so the result differs from the original words. This setting trades length against accuracy.</li>
+</ul></div></div></details>
 
 <details class="qa"><summary><span class="zh">為何不直接預訓練更大規模的詞表？</span><span class="en">Why not pretrain a larger static vocabulary directly?</span> <span class="who p1">哲瑋</span></summary>
 <div><span class="zh">詞表擴充會使嵌入矩陣急劇膨脹（在部分多語言模型佔總參數量高達 93%），且新增嵌入須耗費大量訓練資源。第 5 節的 1M 詞表由超網路生成嵌入並存於外部 ScaNN 索引，語言模型本體參數量維持不變（額外記憶體僅存放凍結的 HN 與索引）。</span><span class="en">Expanding static vocabularies inflates the embedding matrix (up to 93% of parameters in some multilingual models) and requires costly retraining. In §5, the 1M vocabulary derives embeddings from the frozen HN and stores them in an external ScaNN index, keeping LM backbone parameters unchanged.</span></div></details>
