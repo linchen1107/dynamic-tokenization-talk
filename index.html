@@ -97,8 +97,8 @@ code{font-family:var(--mono); font-size:.9em; background:var(--sand); color:var(
 .qtag{font-size:11.5px; font-weight:700; padding:2px 9px; border-radius:999px; white-space:nowrap}
 .qtag.bad{background:#fbe9e6; color:var(--bad)}
 .qtag.warn{background:var(--warn-bg); color:var(--warn)}
-.qflow{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12.5px}
-.qstep{background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; display:inline-flex; flex-direction:column; gap:2px}
+.qflow{display:flex; flex-wrap:wrap; align-items:center; gap:4px; font-size:12.5px}
+.qstep{background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:5px 6px; display:inline-flex; flex-direction:column; gap:2px}
 .qstep.tok{background:var(--c-tok); border-color:var(--c-tok-b)}
 .qstep.hn{background:var(--c-hn); border-color:var(--c-hn-b)}
 .qstep.lm{background:var(--c-model); border-color:var(--c-model-b)}
@@ -388,13 +388,14 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
     <a href="#overview"><span class="tno">0</span><span><span class="zh">四宮格總覽</span><span class="en">Overview</span></span></a>
     <a href="#method"><span class="tno">1</span><span><span class="zh">核心方法</span><span class="en">Method</span></span></a>
     <a href="#sec-1-1" class="sub"><span class="zh">1-1 架構與範例</span><span class="en">1-1 Fig. 1 Example</span></a>
-    <a href="#sec-1-2" class="sub"><span class="zh">1-2 核心公式 (2)(3)</span><span class="en">1-2 Core Eqs. (2)(3)</span></a>
+    <a href="#sec-1-2" class="sub"><span class="zh">1-2 合併演算法</span><span class="en">1-2 Merging Algorithm</span></a>
+    <a href="#sec-1-3" class="sub"><span class="zh">1-3 即時嵌入</span><span class="en">1-3 Embedding Prediction</span></a>
     <a href="#training"><span class="tno">2</span><span><span class="zh">訓練與推論</span><span class="en">Training</span></span></a>
     <a href="#experiments"><span class="tno">3</span><span><span class="zh">實驗結果</span><span class="en">Experiments</span></span></a>
     <a href="#generation"><span class="tno">4</span><span><span class="zh">自回歸生成</span><span class="en">Generation</span></span></a>
     <a href="#conclusion"><span class="tno">5</span><span><span class="zh">結論與限制</span><span class="en">Conclusion</span></span></a>
     <div class="toc-sep"><span class="zh">Backup &amp; 補充</span><span class="en">Backup</span></div>
-    <a href="#backup-eqs"><span class="tno">B-1</span><span><span class="zh">補充公式與演算法</span><span class="en">Backup Formulas &amp; Alg.</span></span></a>
+    <a href="#backup-eqs"><span class="tno">B-1</span><span><span class="zh">補充公式</span><span class="en">Backup Formulas</span></span></a>
     <a href="#backup-exp"><span class="tno">B-2</span><span><span class="zh">完整圖表與比較</span><span class="en">Extended Figures &amp; Tables</span></span></a>
     <a href="#qa"><span class="tno">B-3</span><span><span class="zh">預期問答與名詞</span><span class="en">Q&amp;A &amp; Glossary</span></span></a>
   </div>
@@ -472,13 +473,13 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
     <div class="ov-label"><span class="zh">03 · 本論文採用什麼方法？</span><span class="en">03 · Proposed Method</span></div>
     <h4><span class="zh">保留原語言模型不變，只替換「依輸入動態合併」與「即時生成詞向量」。</span><span class="en">Keep the backbone unchanged; swap in dynamic batch merging and on-the-fly vector generation.</span></h4>
     <div class="qviz">
-      <div class="qlb"><span class="zh">實例流程：以單詞 "replayed" 為例</span><span class="en">Example flow on “replayed”</span></div>
+      <div class="qlb"><span class="zh">實例流程：以 Table 1 的 improvement 為例</span><span class="en">Example flow on “improvement” (Table 1)</span></div>
       <div class="qflow">
-        <div class="qstep tok"><small><span class="zh">① 原始碎詞</span><span class="en">① Fragments</span></small><span class="toks" style="margin:0"><span class="tk">re</span><span class="tk">play</span><span class="tk">ed</span></span></div>
+        <div class="qstep tok"><small><span class="zh">① 原始碎詞</span><span class="en">① Fragments</span></small><span class="toks" style="margin:0"><span class="tk">im</span><span class="tk">prove</span><span class="tk">ment</span></span></div>
         <span class="qarr">→</span>
-        <div class="qstep tok"><small><span class="zh">② 批次合併</span><span class="en">② Merge</span></small><span class="toks" style="margin:0"><span class="tk new">replayed</span></span></div>
+        <div class="qstep tok"><small><span class="zh">② 批次合併</span><span class="en">② Merge</span></small><span class="toks" style="margin:0"><span class="tk new">improvement</span></span></div>
         <span class="qarr">→</span>
-        <div class="qstep hn"><small><span class="zh">③ 即時算向量</span><span class="en">③ Predict vec</span></small><code>[0.21, -0.57, …]</code></div>
+        <div class="qstep hn"><small><span class="zh">③ 即時算向量</span><span class="en">③ Predict vec</span></small><code>E(t)</code></div>
         <span class="qarr">→</span>
         <div class="qstep lm"><small><span class="zh">④ 原語言模型</span><span class="en">④ Backbone</span></small><span><span class="zh">權重不變</span><span class="en">unchanged</span></span></div>
       </div>
@@ -587,21 +588,29 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
   </div>
 </div>
 
-<!-- ============ 1.2 Core Equations (talk.html dark .keyeq cards) ============ -->
-<h3 id="sec-1-2"><span class="zh">1.2 核心數學公式與關鍵元件（含互動推導）</span><span class="en">1.2 Core Mathematical Formulations &amp; Key Components (Interactive)</span><span class="who p2">威辰</span></h3>
-<p class="lede" style="border:none;padding-bottom:0"><span class="zh">主講流程聚焦於<b>兩條最核心公式</b>：<b>式 (2) 批次動態合併</b>與<b>式 (3) 超網路即時嵌入</b>。其餘輔助公式與 Algorithm 1 實作細節可於 <a href="#backup-eqs">Backup B-1</a> 查閱。</span><span class="en">Focuses exclusively on the <b>two foundational equations</b>: <b>Eq. (2) Dynamic Merging</b> and <b>Eq. (3) Hypernetwork Embedding Prediction</b>. Auxiliary formulas and Algorithm 1 reside in <a href="#backup-eqs">Backup B-1</a>.</span></p>
-
-<!-- where each equation sits in the pipeline -->
-<div class="flow">
-  <div class="node c-tok"><b><span class="zh">原始子詞序列</span><span class="en">Subword Sequence</span></b><span class="s"><span class="m">T<sub>init</sub>(𝒟)</span></span></div>
-  <div class="arr"></div>
-  <div class="node c-tok"><b><span class="zh">執行 m 次合併</span><span class="en">Merge m Times</span></b><span class="s"><span class="m">T<sub>new</sub>(𝒟)</span></span><span class="eq-pill" style="align-self:center"><span class="zh">核心：式 (2)</span><span class="en">Core: Eq. (2)</span></span></div>
-  <div class="arr"></div>
-  <div class="node c-hn"><b><span class="zh">預測嵌入向量</span><span class="en">Embed Tokens</span></b><span class="s"><span class="m">H<sub>θ</sub>(t)</span></span><span class="eq-pill" style="align-self:center"><span class="zh">核心：式 (3)</span><span class="en">Core: Eq. (3)</span></span></div>
-  <div class="arr"></div>
-  <div class="node c-model"><b>LM</b><span class="s"><span class="zh">骨幹凍結</span><span class="en">unchanged</span> → <span class="m">h<sub>k</sub></span></span></div>
-  <div class="arr"></div>
-  <div class="node c-out"><b><span class="zh">輸出機率分佈</span><span class="en">Output Distribution</span></b><span class="s"><span class="m">softmax</span></span><span class="eq-pill" style="align-self:center; background:#7d6b58"><a href="#backup-eqs" style="color:#fff;text-decoration:none">B-1</a></span></div>
+<!-- ============ 1.2 Merging algorithm ============ -->
+<h3 id="sec-1-2"><span class="zh">1.2 合併演算法：先合併哪一對、何時停止</span><span class="en">1.2 Merging Algorithm: Which Pair First, and When to Stop</span><span class="who p2">威辰</span></h3>
+<p><span class="zh">每一輪先統計整批文字中「同一單字內相鄰配對」的次數，合併次數最高的一對，再重新統計；做滿預先設定的 <span class="m">m</span> 次即停止。</span><span class="en">Each round counts adjacent pairs inside words across the whole batch, merges the most frequent pair, and counts again. It stops after the preset <span class="m">m</span> rounds.</span></p>
+<div class="grid2" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)">
+  <div>
+  <pre class="code" style="margin:0">procedure ApplyDynamicTokenization(batch, m)
+  <span class="cm"># <span class="zh">batch = T_init(D_batch)，初始子詞序列</span><span class="en">batch = T_init(D_batch), initial subwords</span></span>
+  for i ← 1 to m do
+    pairFreqs ← ComputePairFreqs(batch)
+    <span class="cm"># <span class="zh">只統計同一單字內的相鄰配對</span><span class="en">count within-word pairs only</span></span>
+    bestPair ← GetMostFrequentPair(pairFreqs)
+    apply bestPair merge to batch
+    <span class="cm"># <span class="zh">套用於批次內所有出現位置</span><span class="en">applied everywhere in the batch</span></span>
+  end for
+  return batch   <span class="cm"># = T_new(D_batch)</span></pre>
+  <details class="paperfig"><summary><span class="zh">論文原圖：Algorithm 1</span><span class="en">Original Paper Figure: Algorithm 1</span></summary>
+  <figure><img src="figs/alg1.png" alt="Algorithm 1"><figcaption><span class="zh">Algorithm 1（附錄 A, p.14）</span><span class="en">Algorithm 1 (Appendix A, p.14)</span></figcaption></figure></details>
+  </div>
+  <div class="cards" style="grid-template-columns:1fr; margin:0">
+    <div class="card"><div class="h"><span class="zh">合併順序：相鄰配對次數最高者優先</span><span class="en">Order: most frequent adjacent pair first</span></div><p><span class="zh">比較的是「配對」的次數，不是單一詞元的次數。次數相同時，論文未說明先後。</span><span class="en">Frequencies are counted per pair, not per single token. The paper does not state how ties are broken.</span></p></div>
+    <div class="card"><div class="h"><span class="zh">停止條件：做滿 m 次</span><span class="en">Stopping rule: after m merges</span></div><p><span class="zh">m = 0 為原始切分；上限 m<sub>max</sub> 為每個單字都已合併完成，因為不可跨越單字合併。</span><span class="en">m = 0 keeps the original segmentation. The upper bound m<sub>max</sub> is reached when every word is fully merged, since merges never cross words.</span></p></div>
+    <div class="card"><div class="h"><span class="zh">m 如何決定</span><span class="en">How m is chosen</span></div><p><span class="zh">XLM-R 訓練：固定縮減比例（XNLI 50%、UNER 75%），或每批隨機抽樣。Mistral-7B：測試 0% 至 100% 的縮減比例。</span><span class="en">XLM-R training: a fixed reduction ratio (XNLI 50%, UNER 75%) or one random draw per batch. Mistral-7B: reduction ratios from 0% to 100% are tested.</span></p></div>
+  </div>
 </div>
 
 <!-- ===== DARK ESPRESSO CARD 1: Eq (2) ===== -->
@@ -618,18 +627,32 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
     <span class="w-a">𝒰</span> ( <span class="w-b">T<sub>init</sub>(𝒟)</span>, <span class="w-c">m</span> ) → <span class="w-d">T<sub>new</sub>(𝒟)</span> ,　<span class="w-d">|T<sub>new</sub>(𝒟)|</span> ≤ <span class="w-b">|T<sub>init</sub>(𝒟)|</span>
   </div>
   <div class="ex-line">
-    <span class="zh"><b>具體數值範例</b>（S1: <code>replayed replay</code> ‖ S2: <code>replayed plays</code>）：初始 <b>10</b> 個子詞 → 執行 <code>m = 3</code> 次合併後縮減至 <b>4</b> 個完整詞元（<code>m = 0</code> 為下界，<code>m<sub>max</sub></code> 為詞級上界）。</span>
-    <span class="en"><b>Numerical Example</b> (S1: <code>replayed replay</code> ‖ S2: <code>replayed plays</code>): starts at <b>10</b> subwords → <code>m = 3</code> merges compress it to <b>4</b> word-level tokens (bounded between <code>m = 0</code> and <code>m<sub>max</sub></code>).</span>
+    <span class="zh"><b>論文 Table 1 英文例句</b>：m = 0、1、2、4 時，詞元數為 12、10、8、6。m = 2 時仍有 <code>sub + stantial</code> 與 <code>improvement + s</code> 未合併，因此結果不一定等於原來的單字。</span><span class="en"><b>English sentence in Table 1</b>: 12, 10, 8 and 6 tokens at m = 0, 1, 2 and 4. At m = 2, <code>sub + stantial</code> and <code>improvement + s</code> are still unmerged, so the result is not always the original words.</span>
   </div>
   <div class="live">
     <div class="live-ctrl">
-      <label for="eq2-slider"><b><span class="zh">拖動調整合併次數 m：</span><span class="en">Adjust merge count m:</span></b></label>
-      <input type="range" id="eq2-slider" min="0" max="3" step="1" value="2">
+      <div class="seg-btns" id="eq2-btns">
+        <button type="button" class="seg-btn" data-ex="en" aria-pressed="true"><span class="zh">英文例句</span><span class="en">English</span></button>
+        <button type="button" class="seg-btn" data-ex="sw" aria-pressed="false"><span class="zh">史瓦希利語例句</span><span class="en">Swahili</span></button>
+      </div>
+      <label for="eq2-slider"><b><span class="zh">合併次數 m：</span><span class="en">Merge count m:</span></b></label>
+      <input type="range" id="eq2-slider" min="0" max="4" step="1" value="0">
       <span class="live-out" id="eq2-status"></span>
     </div>
     <div id="eq2-tokens" class="toks"></div>
+    <div class="live-note"><b><span class="zh">目前的相鄰配對次數：</span><span class="en">Current pair counts:</span></b></div>
+    <div id="eq2-pairs" class="toks"></div>
     <div id="eq2-note" class="live-note"></div>
   </div>
+</div>
+
+<!-- ============ 1.3 Embedding prediction ============ -->
+<h3 id="sec-1-3"><span class="zh">1.3 即時嵌入：為何不直接以單字作為詞元</span><span class="en">1.3 Embedding Prediction: Why Not Use Words as Tokens Directly</span><span class="who p2">威辰</span></h3>
+<p><span class="zh">合併到上限時，切分結果確實等於原來的單字，論文的 −22.5%（XNLI）與 −26.4%（UNER）即為此設定。困難不在切分，而在模型沒有這些單字的嵌入向量。</span><span class="en">At the upper bound the segmentation does equal the original words; the paper’s −22.5% (XNLI) and −26.4% (UNER) are measured there. The difficulty is not the segmentation but that the model has no embeddings for these words.</span></p>
+<div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="card bad"><div class="h"><span class="zh">直接輸入單字：查不到向量</span><span class="en">Words as input: no embedding</span></div><p><span class="zh">原詞表沒有 <code>improvement</code>，所以才會切成 <code>im</code>、<code>prove</code>、<code>ment</code>。整個單字沒有對應的嵌入向量，模型無法讀入。</span><span class="en"><code>improvement</code> is not in the original vocabulary, which is why it is split into <code>im</code>, <code>prove</code>, <code>ment</code>. The whole word has no embedding, so the model cannot read it.</span></p></div>
+  <div class="card bad"><div class="h"><span class="zh">把所有單字加入詞表：嵌入矩陣過大</span><span class="en">All words in the vocabulary: too large</span></div><p><span class="zh">嵌入矩陣最高可佔模型參數 93%，新向量須另行訓練，且仍有未收錄的單字（§2）。</span><span class="en">The embedding matrix can reach 93% of model parameters, new embeddings need further training, and some words are still missing (§2).</span></p></div>
+  <div class="card good"><div class="h"><span class="zh">本論文：由超網路即時計算向量</span><span class="en">This paper: compute it on the fly</span></div><p><span class="zh">任何合併後的詞元都能取得向量，不必固定詞表。m 也可調整：Mistral-7B 在縮減 40–50% 時，與基準的差距最小（§5）。</span><span class="en">Any merged token gets an embedding without a fixed vocabulary. m is also adjustable: Mistral-7B is closest to the baseline at 40–50% reduction (§5).</span></p></div>
 </div>
 
 <!-- ===== DARK ESPRESSO CARD 2: Eq (3) ===== -->
@@ -646,16 +669,16 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
     <span class="w-d">E<sub>ϕ<sub>new</sub></sub>(t)</span> = <span class="w-a">H<sub>θ</sub></span>( <span class="w-c">t</span> ) ,　∀ <span class="w-c">t</span> ∈ <span class="w-b">T<sub>new</sub>(𝒟<sub>batch</sub>)</span>
   </div>
   <div class="ex-line">
-    <span class="zh"><b>為何比平均法（FVT）好？</b>單純取子詞平均 <code>[E(re)+E(play)+E(ed)] / 3</code> 會失去詞義組合結構；經學習的 <code>H<sub>θ</sub></code> 在 UNER 詞級標註任務達到 F1 <b>74.6</b>（FVT 僅 <b>56.3</b>）。</span>
-    <span class="en"><b>Why outperform averaging (FVT)?</b> Plain subword mean <code>[E(re)+E(play)+E(ed)] / 3</code> discards compositional semantics; learned <code>H<sub>θ</sub></code> achieves <b>74.6</b> F1 on word-level UNER vs. <b>56.3</b> for FVT.</span>
+    <span class="zh"><b>為何比平均法（FVT）好？</b>單純取子詞平均 <code>[E(im)+E(prove)+E(ment)] / 3</code> 會失去詞義組合結構；經學習的 <code>H<sub>θ</sub></code> 在 UNER 詞級標註任務達到 F1 <b>74.6</b>（FVT 僅 <b>56.3</b>）。</span>
+    <span class="en"><b>Why outperform averaging (FVT)?</b> Plain subword mean <code>[E(im)+E(prove)+E(ment)] / 3</code> discards compositional semantics; learned <code>H<sub>θ</sub></code> achieves <b>74.6</b> F1 on word-level UNER vs. <b>56.3</b> for FVT.</span>
   </div>
   <div class="live">
     <div class="live-ctrl">
       <span><b><span class="zh">點選合併後新詞元觀察生成過程：</span><span class="en">Select a merged token to inspect embedding prediction:</span></b></span>
       <div class="seg-btns" id="eq3-btns">
-        <button type="button" class="seg-btn" data-tok="replayed" aria-pressed="true">replayed</button>
-        <button type="button" class="seg-btn" data-tok="replay" aria-pressed="false">replay</button>
-        <button type="button" class="seg-btn" data-tok="plays" aria-pressed="false">plays</button>
+        <button type="button" class="seg-btn" data-tok="improvement" aria-pressed="true">improvement</button>
+        <button type="button" class="seg-btn" data-tok="improve" aria-pressed="false">improve</button>
+        <button type="button" class="seg-btn" data-tok="boreshaj" aria-pressed="false">boreshaj</button>
       </div>
     </div>
     <div id="eq3-trace" class="live-note" style="font-size:14px;color:#f6efe6"></div>
@@ -663,7 +686,7 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 </div>
 
 <div class="cards" style="margin-top:14px">
-  <div class="card"><div class="ic"><span class="zh">核心元件 01</span><span class="en">Key Component 01</span></div><div class="h"><span class="zh">超網路 H<sub>θ</sub>（Hypernetwork）是什麼？</span><span class="en">What Is the Hypernetwork H<sub>θ</sub>?</span></div><p><span class="zh">源自 <b>ZeTT</b> 的小型凍結 Transformer：與其背誦固定百萬詞表，不如讀入單一合併詞元的原始子詞組成（如 <code>im + prove + ment</code>），即時「算出」對應的向量，因此不新增語言模型參數量。</span><span class="en">A compact frozen Transformer from <b>ZeTT</b>: rather than memorizing a giant table, it reads a merged token's subword parts (e.g. <code>im+prove+ment</code>) and computes its embedding vector on the fly, keeping LM parameter count unchanged.</span></p></div>
+  <div class="card"><div class="ic"><span class="zh">核心元件 01</span><span class="en">Key Component 01</span></div><div class="h"><span class="zh">超網路 H<sub>θ</sub>（Hypernetwork）是什麼？</span><span class="en">What Is the Hypernetwork H<sub>θ</sub>?</span></div><p><span class="zh">沿用 <b>ZeTT</b> 已訓練完成的多層 Transformer，權重凍結。輸入為詞元拆解後的子詞向量（如 <code>im + prove + ment</code>），輸出為該詞元的向量。每個詞元各自計算，因此不需要固定詞表。</span><span class="en">The pretrained multi-layer Transformer from <b>ZeTT</b>, with frozen weights. It takes the embeddings of a token’s subwords (e.g. <code>im+prove+ment</code>) and outputs one embedding for that token. Tokens are computed independently, so no fixed vocabulary is needed.</span></p></div>
   <div class="card"><div class="ic"><span class="zh">核心元件 02</span><span class="en">Key Component 02</span></div><div class="h"><span class="zh">前向隱藏狀態 h<sub>k</sub> 與任務輸出</span><span class="en">LM Forward State h<sub>k</sub> &amp; Model Output</span></div><p><span class="zh">序列由原始長度壓縮後，凍結的語言模型僅對較短序列執行前向傳播，在各位置輸出末層隱藏狀態 <b>h<sub>k</sub></b>：Encoder 接任務分類頭輸出標籤；Decoder 則以末狀態經 <code>softmax</code> 計算詞表機率。</span><span class="en">After sequence compression, the unchanged LM runs forward passes over fewer positions to emit final hidden states <b>h<sub>k</sub></b>: encoders pass them to task heads, while decoders apply output <code>softmax</code> scoring.</span></p></div>
 </div>
 </section>
@@ -905,12 +928,12 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 <div class="backup-divider">
   <div class="b-tag">Backup &amp; Appendix</div>
   <h2><span class="zh">延伸推導、詳細圖表、預期問答與名詞彙編</span><span class="en">Supplementary Equations, Extended Figures, Q&amp;A &amp; Glossary</span></h2>
-  <p><span class="zh">以下收錄補充公式、演算法實作、消融曲線與完整實驗對照表。</span><span class="en">Supplementary equations, algorithm listings, ablation curves, and detailed tables.</span></p>
+  <p><span class="zh">以下收錄補充公式、消融曲線與完整實驗對照表。</span><span class="en">Supplementary equations, ablation curves, and detailed tables.</span></p>
 </div>
 
 <section id="backup-eqs">
-<h2><span class="no">B1</span><span class="zh">補充公式與演算法實作（式 1、2′、4、Out、ANN、Algorithm 1 與超網路）</span><span class="en">Supplementary Equations &amp; Algorithm (Eqs. 1, 2′, 4, Out, ANN, Algorithm 1 &amp; HN)</span><span class="who p2">威辰</span></h2>
-<p class="chapter-lead"><span class="zh">此區收錄動態分詞形式化定義式 (1)、跨語言相對縮減比例 (2′)、Encoder 訓練期均勻抽樣式 (4)、輸出層 Softmax、ScaNN 近似公式 (ANN)，以及 Algorithm 1 與超網路對照。</span><span class="en">Covers problem formulation Eq. (1), reduction ratio Eq. (2′), Eq. (4), output softmax, ANN approximation, Algorithm 1, and HN vs. FVT comparison.</span></p>
+<h2><span class="no">B1</span><span class="zh">補充公式（式 1、2′、4、Out、ANN）與超網路對照</span><span class="en">Supplementary Equations (1, 2′, 4, Out, ANN) &amp; HN Comparison</span><span class="who p2">威辰</span></h2>
+<p class="chapter-lead"><span class="zh">此區收錄動態分詞形式化定義式 (1)、跨語言相對縮減比例 (2′)、Encoder 訓練期均勻抽樣式 (4)、輸出層 Softmax、ScaNN 近似公式 (ANN)，以及超網路對照。</span><span class="en">Covers problem formulation Eq. (1), reduction ratio Eq. (2′), Eq. (4), output softmax, ANN approximation, and HN vs. FVT comparison.</span></p>
 
 <!-- ===== Eq (1) ===== -->
 <div class="eqx">
@@ -919,17 +942,16 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
   <div class="body">
     <table class="symtab">
       <tr><th><span class="zh">符號</span><span class="en">Symbol</span></th><th><span class="zh">定義</span><span class="en">Definition</span></th><th><span class="zh">範例</span><span class="en">Example</span></th></tr>
-      <tr><td><span class="m sy c4">𝒟</span></td><td><span class="zh">待處理文本資料（實作上為單一批次 <span class="m">𝒟<sub>batch</sub></span>）</span><span class="en">Input text data (applied per batch <span class="m">𝒟<sub>batch</sub></span>)</span></td><td><span class="zh">S1、S2 兩句</span><span class="en">sentences S1, S2</span></td></tr>
+      <tr><td><span class="m sy c4">𝒟</span></td><td><span class="zh">待處理文本資料（實作上為單一批次 <span class="m">𝒟<sub>batch</sub></span>）</span><span class="en">Input text data (applied per batch <span class="m">𝒟<sub>batch</sub></span>)</span></td><td><span class="zh">Table 1 英文例句</span><span class="en">English sentence, Table 1</span></td></tr>
       <tr><td><span class="m sy c1">T<sub>init</sub></span></td><td><span class="zh">預訓練階段固定的原始子詞分詞函數</span><span class="en">Initial static subword tokenization function fixed at pretraining</span></td><td><span class="zh">Mistral / XLM-R BPE</span><span class="en">BPE of Mistral / XLM-R</span></td></tr>
       <tr><td><span class="m sy c2">𝒰</span></td><td><span class="zh"><b>更新函數</b>：壓縮詞元序列的轉換規則（批次內 BPE 合併，見核心式 2）</span><span class="en"><b>Update function</b>: sequence-compacting rule (in-batch BPE merging, Eq. 2)</span></td><td><span class="zh">合併最高頻相鄰詞元對</span><span class="en">merge most frequent adjacent pair</span></td></tr>
-      <tr><td><span class="m sy c3">T<sub>new</sub>(𝒟)</span></td><td><span class="zh">經更新函數轉換後的動態詞元序列</span><span class="en">Updated, compressed token sequence</span></td><td><span class="zh">replayed replay ‖ replayed plays</span><span class="en">replayed replay ‖ replayed plays</span></td></tr>
+      <tr><td><span class="m sy c3">T<sub>new</sub>(𝒟)</span></td><td><span class="zh">經更新函數轉換後的動態詞元序列</span><span class="en">Updated, compressed token sequence</span></td><td><span class="zh">12 個詞元變為 8 個（m = 2）</span><span class="en">12 tokens become 8 (m = 2)</span></td></tr>
     </table>
     <div class="wq">
       <div class="why"><span class="lb"><span class="zh">設計動機</span><span class="en">Rationale</span></span><span class="zh">靜態分詞函數 <span class="m">T</span> 在預訓練後便永久凍結。為了在不重訓模型的前提下依輸入調整詞元邊界，必須將切分更新定義為<b>獨立於模型參數</b>的顯式步驟。</span><span class="en">In static tokenization, <span class="m">T</span> remains frozen post-pretraining. To adapt boundaries per input without retraining, segmentation updates must be formalized as a step <b>independent of model weights</b>.</span></div>
       <div class="use"><span class="lb"><span class="zh">計算用途</span><span class="en">Computational Role</span></span><span class="zh">輸出壓縮後的詞元序列 <span class="m">T<sub>new</sub>(𝒟)</span>，作為式 (3) 超網路預測嵌入向量的輸入。</span><span class="en">Produces the compacted token sequence <span class="m">T<sub>new</sub>(𝒟)</span> passed to Eq. (3) for embedding prediction.</span></div>
     </div>
   </div>
-<div class="exw" data-ex="(1)"><div class="lb"><span class="zh">分步推導：將構造批次代入式 (1)</span><span class="en">Stepwise Evaluation: Applying Eq. (1) to the Constructed Batch</span></div><div class="subst"><div class="lhs"><span class="m">𝒟</span></div><div class="eqs">=</div><div class="rhs"><span class="zh">原始文本：S1「replayed replay」、S2「replayed plays」</span><span class="en">raw text: S1 “replayed replay”, S2 “replayed plays”</span></div><div class="res"><span class="zh">2 句</span><span class="en">2 sent.</span></div></div><div class="subst"><div class="lhs"><span class="m">T<sub>init</sub>(𝒟)</span></div><div class="eqs">=</div><div class="rhs"><div class="toks"><span class="w"><span class="tk">re</span><span class="tk">play</span><span class="tk">ed</span></span><span class="w"><span class="tk">re</span><span class="tk">play</span></span><span style="color:#9aa5b1;font-weight:700;margin:0 2px">‖</span><span class="w"><span class="tk">re</span><span class="tk">play</span><span class="tk">ed</span></span><span class="w"><span class="tk">play</span><span class="tk">s</span></span></div></div><div class="res"><span class="zh">10 個詞元</span><span class="en">10 tokens</span></div></div><div class="subst"><div class="lhs"><span class="m">T<sub>new</sub>(𝒟)</span></div><div class="eqs">=</div><div class="rhs"><div class="toks"><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:#9aa5b1;font-weight:700;margin:0 2px">‖</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">plays</span></span></div></div><div class="res"><span class="zh">4 個詞元</span><span class="en">4 tokens</span></div></div></div>
 </div>
 
 <!-- ===== Eq (2') ===== -->
@@ -939,16 +961,16 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
   <div class="body">
     <table class="symtab">
       <tr><th><span class="zh">項目</span><span class="en">Term</span></th><th><span class="zh">定義</span><span class="en">Definition</span></th><th><span class="zh">範例</span><span class="en">Example</span></th></tr>
-      <tr><td><span class="zh">分子</span><span class="en">numerator</span></td><td><span class="zh">實際縮減的詞元數量</span><span class="en">Tokens eliminated by merging</span></td><td>10 − 5 = 5</td></tr>
-      <tr><td><span class="zh">分母</span><span class="en">denominator</span></td><td><span class="zh">最大可縮減詞元數（達詞級切分的上限差值）</span><span class="en">Maximum reducible tokens (down to word count)</span></td><td>10 − 4 = 6</td></tr>
-      <tr><td><span class="m">r</span></td><td><span class="zh">相對縮減百分比（0% = 原始子詞；100% = 詞級切分）</span><span class="en">Relative reduction percentage (0% = subwords; 100% = word level)</span></td><td>5 / 6 ≈ 83%</td></tr>
+      <tr><td><span class="zh">分子</span><span class="en">numerator</span></td><td><span class="zh">實際縮減的詞元數量</span><span class="en">Tokens eliminated by merging</span></td><td>12 − 8 = 4</td></tr>
+      <tr><td><span class="zh">分母</span><span class="en">denominator</span></td><td><span class="zh">最大可縮減詞元數（達詞級切分的上限差值）</span><span class="en">Maximum reducible tokens (down to word count)</span></td><td>12 − 6 = 6</td></tr>
+      <tr><td><span class="m">r</span></td><td><span class="zh">相對縮減百分比（0% = 原始子詞；100% = 詞級切分）</span><span class="en">Relative reduction percentage (0% = subwords; 100% = word level)</span></td><td>4 / 6 ≈ 67%</td></tr>
     </table>
     <div class="wq">
       <div class="why"><span class="lb"><span class="zh">設計動機</span><span class="en">Rationale</span></span><span class="zh">英文 XNLI 達 100% 縮減約需 140 次，土耳其文則需 250 次。採用相對比例才能跨語言對齊。</span><span class="en">English XNLI needs ~140 merges vs. 250 for Turkish at word level; ratio normalization aligns languages.</span></div>
       <div class="use"><span class="lb"><span class="zh">計算用途</span><span class="en">Computational Role</span></span><span class="zh">逐批次選取達成目標比例的 <span class="m">m</span>（XNLI 50%，UNER 75%），並作為 Figure 2–4 的橫軸。</span><span class="en">Selects per-batch <span class="m">m</span> for target ratios and defines the x-axis of Figures 2–4.</span></div>
     </div>
   </div>
-<div class="exw" data-ex="(2′)"><div class="lb"><span class="zh">分步推導：各合併次數 m 對應的相對縮減比例 r</span><span class="en">Stepwise Evaluation: Reduction Ratio r for Each Merge Count m</span></div><div class="cols"><div><table><tr><th><span class="m">m</span></th><th><span class="m">|T<sub>new</sub>|</span></th><th><span class="zh">計算過程</span><span class="en">calculation</span></th><th><span class="m">r</span></th></tr><tr><td>0</td><td>10</td><td>(10 − 10) / (10 − 4) = 0 / 6</td><td><b>0%</b></td></tr><tr><td>1</td><td>7</td><td>(10 − 7) / (10 − 4) = 3 / 6</td><td><b>50%</b></td></tr><tr><td>2</td><td>5</td><td>(10 − 5) / (10 − 4) = 5 / 6</td><td><b>83%</b></td></tr><tr><td>3</td><td>4</td><td>(10 − 4) / (10 − 4) = 6 / 6</td><td><b>100%</b></td></tr></table></div><figure style="margin:0"><div class="chart" data-spec='{"kind": "line", "height": 200, "mr": 20, "xLabel": {"zh": "合併次數 m", "en": "merges m"}, "yLabel": "r (%)", "yMin": 0, "yMax": 100, "xMin": 0, "xMax": 3, "xTicks": [0, 1, 2, 3], "pointLabels": true, "unit": "%", "decimals": 0, "series": [{"name": "r", "color": "s1", "points": [[0, 0], [1, 50], [2, 83], [3, 100]]}]}'></div><figcaption><span class="zh">構造範例：r 隨 m 單調遞增；m = m<sub>max</sub> 時 r = 100%</span><span class="en">Constructed example: r increases with m; r = 100% at m = m<sub>max</sub></span></figcaption></figure></div></div>
+<div class="exw" data-ex="(2′)"><div class="lb"><span class="zh">分步推導：Table 1 英文例句在各合併次數 m 的相對縮減比例 r</span><span class="en">Stepwise Evaluation: Reduction Ratio r of the English Sentence in Table 1</span></div><div class="cols"><div><table><tr><th><span class="m">m</span></th><th><span class="m">|T<sub>new</sub>|</span></th><th><span class="zh">計算過程</span><span class="en">calculation</span></th><th><span class="m">r</span></th></tr><tr><td>0</td><td>12</td><td>(12 − 12) / (12 − 6) = 0 / 6</td><td><b>0%</b></td></tr><tr><td>1</td><td>10</td><td>(12 − 10) / (12 − 6) = 2 / 6</td><td><b>33%</b></td></tr><tr><td>2</td><td>8</td><td>(12 − 8) / (12 − 6) = 4 / 6</td><td><b>67%</b></td></tr><tr><td>4</td><td>6</td><td>(12 − 6) / (12 − 6) = 6 / 6</td><td><b>100%</b></td></tr></table></div><figure style="margin:0"><div class="chart" data-spec='{"kind": "line", "height": 200, "mr": 20, "xLabel": {"zh": "合併次數 m", "en": "merges m"}, "yLabel": "r (%)", "yMin": 0, "yMax": 100, "xMin": 0, "xMax": 4, "xTicks": [0, 1, 2, 4], "pointLabels": true, "unit": "%", "decimals": 0, "series": [{"name": "r", "color": "s1", "points": [[0, 0], [1, 33], [2, 67], [4, 100]]}]}'></div><figcaption><span class="zh">r 隨 m 遞增；m = m<sub>max</sub> 時 r = 100%</span><span class="en">r increases with m; r = 100% at m = m<sub>max</sub></span></figcaption></figure></div></div>
 </div>
 
 <!-- ===== Eq (4) ===== -->
@@ -960,7 +982,7 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
       <tr><th><span class="zh">符號</span><span class="en">Symbol</span></th><th><span class="zh">定義</span><span class="en">Definition</span></th><th><span class="zh">範例</span><span class="en">Example</span></th></tr>
       <tr><td><span class="m sy c4">m</span> ∼</td><td><span class="zh"><b>逐批次抽樣</b>：每個訓練批次僅抽樣單一 <span class="m">m</span> 值</span><span class="en"><b>Per-batch sampling</b>: one <span class="m">m</span> sampled per batch</span></td><td><span class="zh">batch 1 → 1，batch 2 → 3</span><span class="en">batch 1 → 1, batch 2 → 3</span></td></tr>
       <tr><td><span class="m sy c5">U</span>(0, ·)</td><td><span class="zh">離散均勻分佈（<span class="m">0</span> 至 <span class="m">m<sub>max</sub></span> 等機率）；不同於 <span class="m">𝒰</span></span><span class="en">Discrete uniform over [0, <span class="m">m<sub>max</sub></span>]; distinct from <span class="m">𝒰</span></span></td><td>—</td></tr>
-      <tr><td><span class="m sy c3">m<sub>max</sub></span></td><td><span class="zh">達詞級切分所需的合併次數上限</span><span class="en">Merge count yielding word-level segmentation</span></td><td><span class="zh">構造範例 = 3</span><span class="en">constructed = 3</span></td></tr>
+      <tr><td><span class="m sy c3">m<sub>max</sub></span></td><td><span class="zh">達詞級切分所需的合併次數上限</span><span class="en">Merge count yielding word-level segmentation</span></td><td><span class="zh">Table 1 英文例句 = 4</span><span class="en">English sentence, Table 1 = 4</span></td></tr>
     </table>
     <div class="wq">
       <div class="why"><span class="lb"><span class="zh">設計動機</span><span class="en">Rationale</span></span><span class="zh">讓適配器遍歷「子詞級到詞級」的所有粒度，增強推論階段對任意 <span class="m">m</span> 的強健性。</span><span class="en">Exposes the adapter to the full subword-to-word granularity spectrum.</span></div>
@@ -1008,28 +1030,6 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 <div class="exw" data-ex="ANN"><div class="lb"><span class="zh">分步推導：下一詞元的檢索與 Softmax 抽樣</span><span class="en">Stepwise Evaluation: ANN Candidate Retrieval and Softmax Sampling</span> <span class="tag"><span class="zh">示意</span><span class="en">illustrative</span></span></div><div><div class="subst"><div class="lhs"><span class="zh">輸入前綴</span><span class="en">input</span></div><div class="eqs">=</div><div class="rhs"><div class="toks"><span class="w"><span class="tk">The</span></span><span class="w"><span class="tk">cat</span></span><span class="w"><span class="tk">sat</span></span><span class="w"><span class="tk">on</span></span><span class="w"><span class="tk">the</span></span></div></div><div class="res"></div></div><div class="subst"><div class="lhs"><span class="m">ℐ<sub>10</sub>(h)</span></div><div class="eqs">=</div><div class="rhs"><div class="toks"><span class="tk new">mat</span><span class="tk new">floor</span><span class="tk new">sofa</span><span class="tk new">bed</span><span class="tk new">chair</span><span class="tk new">couch</span><span class="tk new">rug</span><span class="tk new">ground</span><span class="tk new">table</span><span class="tk new">roof</span></div></div><div class="res">10</div></div><div class="subst"><div class="lhs"><span class="m">softmax</span></div><div class="eqs">=</div><div class="rhs"><span class="zh">僅對 10 個檢索候選計算內積並歸一化 → 輸出 <b>mat</b></span><span class="en">normalize over 10 candidates and sample <b>mat</b></span></div><div class="res">mat</div></div></div><figure style="margin:8px auto 0;max-width:560px"><div class="chart" data-spec='{"kind": "hbar", "unit": "", "decimals": 2, "max": 0.5, "labelWidth": 70, "rowHeight": 20, "color": "s1", "rows": [{"label": "mat", "value": 0.41, "color": "s2", "bold": true}, {"label": "floor", "value": 0.18}, {"label": "sofa", "value": 0.12}, {"label": "bed", "value": 0.08}, {"label": "chair", "value": 0.06}, {"label": "couch", "value": 0.05}, {"label": "rug", "value": 0.04}, {"label": "ground", "value": 0.03}, {"label": "table", "value": 0.02}, {"label": "roof", "value": 0.01}]}'></div><figcaption><span class="zh">10 個候選詞元的機率分佈（示意數值）</span><span class="en">Probability distribution across 10 candidates (illustrative)</span></figcaption></figure></div>
 </div>
 
-<!-- ===== Algorithm 1 ===== -->
-<h3><span class="zh">Algorithm 1：批次內 BPE 壓縮演算法實作（附錄 A）</span><span class="en">Algorithm 1: In-Batch BPE Compression (Appendix A)</span></h3>
-<div class="grid2" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
-  <pre class="code" style="margin:0">procedure ApplyDynamicTokenization(batch, m)
-  <span class="cm"># <span class="zh">batch = T_init(D_batch)，初始子詞序列</span><span class="en">batch = T_init(D_batch), initial subwords</span></span>
-  for i ← 1 to m do
-    pairFreqs ← ComputePairFreqs(batch)
-    <span class="cm"># <span class="zh">僅統計同預分詞單元內的相鄰對</span><span class="en">count within-word pairs only</span></span>
-    bestPair ← GetMostFrequentPair(pairFreqs)
-    apply bestPair merge to batch  <span class="cm"># <span class="zh">套用於批次內所有出現位置</span><span class="en">apply globally in batch</span></span>
-  end for
-  return batch   <span class="cm"># = T_new(D_batch)</span></pre>
-  <div class="cards" style="grid-template-columns:1fr 1fr; margin:0">
-    <div class="card good"><div class="ic"><span class="zh">即用即釋</span><span class="en">Transient</span></div><div class="h"><span class="zh">無需儲存合併規則</span><span class="en">No Merge Table Stored</span></div><p><span class="zh">合併規則僅在單批推論期間有效，結束即釋放</span><span class="en">Rules remain local to a single batch</span></p></div>
-    <div class="card"><div class="ic"><span class="zh">詞界約束</span><span class="en">Boundary</span></div><div class="h"><span class="zh">嚴禁跨越詞界</span><span class="en">Within-Word Constraint</span></div><p><span class="zh">不同預分詞單元之間禁止合併</span><span class="en">Tokens across pre-tokens never merge</span></p></div>
-    <div class="card"><div class="ic"><span class="zh">粒度控制</span><span class="en">Control</span></div><div class="h"><span class="zh">以 m 調節粒度</span><span class="en">Granularity Control</span></div><p><span class="m">m = 0</span> <span class="zh">子詞 … </span><span class="en">subword … </span><span class="m">m<sub>max</sub></span> <span class="zh">詞級</span><span class="en">word level</span></p></div>
-    <div class="card warn"><div class="ic"><span class="zh">壓縮規模</span><span class="en">Scale</span></div><div class="h"><span class="zh">100% 縮減上限</span><span class="en">100% Reduction Bound</span></div><p><span class="zh">XNLI：EN 約 140 次，TR 約 250 次</span><span class="en">XNLI: ~140 (EN) vs. 250 (TR)</span></p></div>
-  </div>
-</div>
-<details class="paperfig"><summary><span class="zh">論文原圖：Algorithm 1</span><span class="en">Original Paper Figure: Algorithm 1</span></summary>
-<figure><img src="figs/alg1.png" alt="Algorithm 1" style="width:82%"><figcaption><span class="zh">Algorithm 1（附錄 A, p.14）</span><span class="en">Algorithm 1 (Appendix A, p.14)</span></figcaption></figure></details>
-
 <!-- ===== HN vs FVT ===== -->
 <h3><span class="zh">超網路（HN）與子詞平均啟發式（FVT）效能對照</span><span class="en">Hypernetwork vs. Subword Mean (FVT) Comparison</span></h3>
 <div class="grid2" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-items:center">
@@ -1046,10 +1046,10 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 
 <section id="backup-exp">
 <h2><span class="no">B2</span><span class="zh">完整圖表、既有方法比較與延伸實驗剖析</span><span class="en">Extended Figures, Baseline Comparisons &amp; Ablation Details</span><span style="margin-left:auto;display:flex;gap:6px"><span class="who p1">哲瑋</span><span class="who p2">威辰</span><span class="who p3">淯蔚</span></span></h2>
-<p class="chapter-lead"><span class="zh">彙整既有方法缺陷對照表、Table 1 跨語言示例、批次合併逐輪步驟圖、訓練抽樣策略曲線、Table 6 超參數與 Decoder 延伸消融分析。</span><span class="en">Consolidates the prior-work defect table, Table 1 chips, step-by-step merging curves, training strategy charts, Table 6 hyperparameters, and decoder ablations.</span></p>
+<p class="chapter-lead"><span class="zh">彙整既有方法缺陷對照表、Table 1 跨語言示例、詞元數隨合併次數的變化、訓練抽樣策略曲線、Table 6 超參數與 Decoder 延伸消融分析。</span><span class="en">Consolidates the prior-work defect table, Table 1 chips, token counts across merges, training strategy charts, Table 6 hyperparameters, and decoder ablations.</span></p>
 
 <h3><span class="zh">B2.1 整體推論管線與既有方法缺點剖析（為何傳統方法不足？）</span><span class="en">B2.1 End-to-End Pipeline &amp; Why Prior Methods Fall Short</span><span class="who p1">哲瑋</span></h3>
-<p class="small"><span class="zh">既有方法主要卡在「<b>需擴張參數量或重訓整個模型</b>」與「<b>切分規則固定僵化、無法隨輸入批次動態調整</b>」兩大瓶頸；下表以 <span class="n">✗</span> 標出各既有方法未能同時滿足的缺口。</span><span class="en">Prior approaches fail to simultaneously eliminate backbone retraining/embedding bloat and enable input-adaptive segmentation (<span class="n">✗</span> marks unmet requirements).</span></p>
+<p class="small"><span class="zh">既有方法主要卡在「<b>序列變長或嵌入矩陣變大</b>」與「<b>切分規則固定，無法隨每批輸入調整</b>」兩項限制；下表以 <span class="n">✗</span> 標出各既有方法未能同時滿足的缺口。</span><span class="en">Prior approaches either lengthen sequences or enlarge the embedding matrix, and their segmentation does not adapt to each batch (<span class="n">✗</span> marks unmet requirements).</span></p>
 <div class="flow">
   <div class="node"><b><span class="zh">輸入文本</span><span class="en">Input Text</span></b><span class="s"><span class="zh">單一輸入批次</span><span class="en">single batch</span></span></div>
   <div class="arr"></div>
@@ -1076,7 +1076,7 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
   <tr>
     <td class="k"><span class="zh">字元／位元組級</span><span class="en">Character / Byte-Level</span></td>
     <td class="c"><span class="n">✗</span> <span class="small"><span class="zh">序列反而變長</span><span class="en">longer</span></span></td>
-    <td class="c"><span class="n">✗</span> <span class="small"><span class="zh">須整套重訓</span><span class="en">full retrain</span></span></td>
+    <td class="c">— <span class="small"><span class="zh">論文未提及</span><span class="en">not stated</span></span></td>
     <td class="c"><span class="y">✓</span></td>
     <td class="c"><span class="n">✗</span></td>
     <td class="c">—</td>
@@ -1135,31 +1135,11 @@ footer{max-width:1180px; margin:0 auto; padding:12px 24px 48px; color:var(--mute
 <details class="paperfig"><summary><span class="zh">論文原圖：Table 1</span><span class="en">Original Paper Figure: Table 1</span></summary>
 <figure><img src="figs/table1.png" alt="Table 1: static vs dynamic tokenization, English and Swahili"><figcaption><span class="zh">Table 1：「/」標示子詞邊界；藍色詞元的嵌入向量由超網路生成</span><span class="en">Table 1: “/” denotes subword boundaries; blue tokens receive hypernetwork embeddings</span></figcaption></figure></details>
 
-<h3><span class="zh">B2.2 批次合併逐輪演進曲線與詞級壓縮上界</span><span class="en">B2.2 Stepwise Merging Curve &amp; Word-Level Compression Bound</span><span class="who p1">哲瑋</span></h3>
-<div class="panel" style="padding:8px 14px">
-    <div class="tok-line" style="grid-template-columns:150px 1fr 44px"><div class="lab">m = 0<br><span class="small" style="font-weight:400"><span class="zh">合併 re·play（×3）</span><span class="en">merge re·play (×3)</span></span></div>
-      <div class="toks" style="column-gap:16px"><span class="small">S1</span><span class="w"><span class="tk hot">re</span><span class="tk hot">play</span><span class="tk">ed</span></span><span class="w"><span class="tk hot">re</span><span class="tk hot">play</span></span><span style="color:var(--muted); font-weight:700">‖</span><span class="small">S2</span><span class="w"><span class="tk hot">re</span><span class="tk hot">play</span><span class="tk">ed</span></span><span class="w"><span class="tk">play</span><span class="tk">s</span></span></div>
-      <div class="cnt">10</div></div>
-    <div class="tok-line" style="grid-template-columns:150px 1fr 44px"><div class="lab">m = 1<br><span class="small" style="font-weight:400"><span class="zh">合併 replay·ed（×2）</span><span class="en">merge replay·ed (×2)</span></span></div>
-      <div class="toks" style="column-gap:16px"><span class="small">S1</span><span class="w"><span class="tk hot">replay</span><span class="tk hot">ed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:var(--muted); font-weight:700">‖</span><span class="small">S2</span><span class="w"><span class="tk hot">replay</span><span class="tk hot">ed</span></span><span class="w"><span class="tk">play</span><span class="tk">s</span></span></div>
-      <div class="cnt">7</div></div>
-    <div class="tok-line" style="grid-template-columns:150px 1fr 44px"><div class="lab">m = 2<br><span class="small" style="font-weight:400"><span class="zh">合併 play·s（×1）</span><span class="en">merge play·s (×1)</span></span></div>
-      <div class="toks" style="column-gap:16px"><span class="small">S1</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:var(--muted); font-weight:700">‖</span><span class="small">S2</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk hot">play</span><span class="tk hot">s</span></span></div>
-      <div class="cnt">5</div></div>
-    <div class="tok-line" style="grid-template-columns:150px 1fr 44px"><div class="lab">m = 3 = m<sub>max</sub><br><span class="small" style="font-weight:400"><span class="zh">達詞級上限，終止</span><span class="en">word-level bound, terminate</span></span></div>
-      <div class="toks" style="column-gap:16px"><span class="small">S1</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:var(--muted); font-weight:700">‖</span><span class="small">S2</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">plays</span></span></div>
-      <div class="cnt">4</div></div>
-</div>
-<div class="grid2" style="margin-top:12px">
-  <figure style="margin:0">
-    <div class="chart" data-spec='{"kind":"line","height":210,"mr":30,"xLabel":{"zh":"合併次數 m","en":"merges m"},"yLabel":"#tokens","yMin":0,"yMax":10,"xMin":0,"xMax":3,"xTicks":[0,1,2,3],"pointLabels":true,"series":[{"name":"","color":"s1","points":[[0,10],[1,7],[2,5],[3,4]]}]}'></div>
-    <figcaption><span class="zh">構造範例：隨著合併次數 m 增加，詞元總數遞減（10 → 7 → 5 → 4）</span><span class="en">Constructed example: token count reduction across m (10 → 7 → 5 → 4)</span></figcaption>
-  </figure>
-  <figure style="margin:0">
+<h3><span class="zh">B2.2 詞元數隨合併次數的變化與詞級上界</span><span class="en">B2.2 Token Count Across Merges &amp; Word-Level Bound</span><span class="who p1">哲瑋</span></h3>
+<figure style="max-width:640px">
     <div class="chart" data-spec='{"kind":"line","height":210,"mr":76,"xLabel":{"zh":"合併次數 m","en":"merges m"},"yLabel":"#tokens","yMin":0,"yMax":20,"xMin":0,"xMax":12,"xTicks":[0,1,2,4,11],"pointLabels":true,"series":[{"name":{"zh":"英文","en":"English"},"color":"s1","points":[[0,12],[1,10],[2,8],[4,6]]},{"name":{"zh":"史瓦希利語","en":"Swahili"},"color":"s2","points":[[0,18],[1,16],[2,14],[11,5]]}]}'></div>
-    <figcaption><span class="zh">Table 1：同一語句的詞元數隨合併次數變化；曲線終點對應詞級上界</span><span class="en">Table 1: Token count of a parallel sentence across merges; endpoints denote word-level bounds</span></figcaption>
-  </figure>
-</div>
+    <figcaption><span class="zh">Table 1：同一語句的詞元數隨合併次數變化；曲線終點對應詞級上界。史瓦希利語 11 次為 Table 1 所載；依 Algorithm 1 對表中切分逐輪計算為 10 次</span><span class="en">Table 1: Token count of a parallel sentence across merges; endpoints denote word-level bounds. Table 1 lists 11 merges for Swahili; running Algorithm 1 on the listed subwords takes 10</span></figcaption>
+</figure>
 
 <h3><span class="zh">B2.3 LoRA 適配策略、超參數（Table 6）與 Decoder 前後綴計分</span><span class="en">B2.3 Merge-Count Sampling Curves, Table 6 &amp; Suffix Scoring</span><span class="who p2">威辰</span></h3>
 <div class="grid2">
@@ -1487,36 +1467,58 @@ function setLang(l){
 }
 
 /* interactive Eq (2) & Eq (3) dark-espresso sandboxes */
-var EQ2_STATES=[
-  {len:10, r:'0%', tokensZH:'<span class="w"><span class="tk hot">re</span><span class="tk hot">play</span><span class="tk">ed</span></span><span class="w"><span class="tk hot">re</span><span class="tk hot">play</span></span><span style="color:#bba98f;font-weight:700;margin:0 4px">‖</span><span class="w"><span class="tk hot">re</span><span class="tk hot">play</span><span class="tk">ed</span></span><span class="w"><span class="tk">play</span><span class="tk">s</span></span>', noteZH:'尚未合併（下界 m = 0）；即將合併最高頻相鄰對 re+play（出現 3 次）。', noteEN:'Zero merges (lower bound m = 0); next merge targets most frequent pair re+play (3×).'},
-  {len:7,  r:'50%', tokensZH:'<span class="w"><span class="tk hot">replay</span><span class="tk hot">ed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:#bba98f;font-weight:700;margin:0 4px">‖</span><span class="w"><span class="tk hot">replay</span><span class="tk hot">ed</span></span><span class="w"><span class="tk">play</span><span class="tk">s</span></span>', noteZH:'已執行第 1 次合併 (re+play → replay)；達成 XNLI 目標相對縮減率 r = 50%。', noteEN:'After merge 1 (re+play → replay); matches XNLI target reduction ratio r = 50%.'},
-  {len:5,  r:'83%', tokensZH:'<span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:#bba98f;font-weight:700;margin:0 4px">‖</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk hot">play</span><span class="tk hot">s</span></span>', noteZH:'已執行第 2 次合併 (replay+ed → replayed)；達 83% 壓縮（滿足 UNER 75% 目標）。', noteEN:'After merge 2 (replay+ed → replayed); reaches 83% reduction (exceeds UNER 75% target).'},
-  {len:4,  r:'100%', tokensZH:'<span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">replay</span></span><span style="color:#bba98f;font-weight:700;margin:0 4px">‖</span><span class="w"><span class="tk new">replayed</span></span><span class="w"><span class="tk new">plays</span></span>', noteZH:'已執行第 3 次合併 (play+s → plays)；已達詞級上界 m_max = 3，停止合併。', noteEN:'After merge 3 (play+s → plays); reaches word-level bound m_max = 3 (no cross-word merges).'}
-];
-var eq2Slider=document.getElementById('eq2-slider');
+/* Eq (2): runs Algorithm 1 on the Table 1 sentences; ties take the pair that appears first */
+var EQ2_EX={
+  en:'A sub/stantial im/prove/ment fosters further im/prove/ment/s',
+  sw:'U/bor/esh/aj/i mk/ub/wa una/ku/za u/bor/esh/aj/i za/idi'
+};
+function mergeStates(text){
+  var words=text.split(' ').map(function(w){ return w.split('/'); }), out=[];
+  for(;;){
+    var idx={}, pairs=[];
+    words.forEach(function(w){ for(var i=0;i+1<w.length;i++){ var k=w[i]+' + '+w[i+1]; if(!(k in idx)){ idx[k]=pairs.length; pairs.push({k:k,a:w[i],b:w[i+1],n:0}); } pairs[idx[k]].n++; } });
+    pairs.sort(function(x,y){ return y.n-x.n; });
+    out.push({words:words, pairs:pairs, len:words.reduce(function(s,w){ return s+w.length; },0)});
+    if(!pairs.length) return out;
+    var best=pairs[0];
+    words=words.map(function(w){ var r=[]; for(var i=0;i<w.length;i++){ if(i+1<w.length && w[i]===best.a && w[i+1]===best.b){ r.push(w[i]+w[i+1]); i++; } else r.push(w[i]); } return r; });
+  }
+}
+var EQ2_STATES={en:mergeStates(EQ2_EX.en), sw:mergeStates(EQ2_EX.sw)}, eq2Cur='en';
+var eq2Slider=document.getElementById('eq2-slider'), eq2Btns=document.querySelectorAll('#eq2-btns .seg-btn');
 function updateEq2(){
   if(!eq2Slider) return;
-  var m=+eq2Slider.value, st=EQ2_STATES[m]||EQ2_STATES[0];
-  var stEl=document.getElementById('eq2-status'), tkEl=document.getElementById('eq2-tokens'), ntEl=document.getElementById('eq2-note');
-  if(stEl) stEl.textContent='m = '+m+'  |  |T_new| = '+st.len+' / 10  |  r = '+st.r;
-  if(tkEl) tkEl.innerHTML=st.tokensZH;
-  if(ntEl) ntEl.textContent=(LANG==='en'?st.noteEN:st.noteZH);
+  var S=EQ2_STATES[eq2Cur], m=Math.min(+eq2Slider.value,S.length-1), st=S[m], n0=S[0].len, nw=st.words.length, best=st.pairs[0], en=LANG==='en';
+  var initial={}; S[0].words.forEach(function(w){ w.forEach(function(x){ initial[x]=1; }); });
+  document.getElementById('eq2-status').textContent='m = '+m+'  |  '+n0+' → '+st.len+(en?' tokens':' 個詞元')+'  |  r = '+Math.round((n0-st.len)/(n0-nw)*100)+'%';
+  document.getElementById('eq2-tokens').innerHTML=st.words.map(function(w){
+    return '<span class="w">'+w.map(function(x,i){
+      var hot=best && ((x===best.a && w[i+1]===best.b) || (x===best.b && w[i-1]===best.a));
+      return '<span class="tk'+(hot?' hot':(initial[x]?'':' new'))+'">'+esc(x)+'</span>'; }).join('')+'</span>'; }).join('');
+  document.getElementById('eq2-pairs').innerHTML=st.pairs.length ? st.pairs.map(function(q,i){ return '<span class="tk'+(i===0?' hot':'')+'">'+esc(q.k)+' × '+q.n+'</span>'; }).join('') : '<span class="tk ghost">'+(en?'none':'無')+'</span>';
+  var tie=best && st.pairs.length>1 && st.pairs[1].n===best.n, note;
+  if(!best) note=en?'Every word is fully merged: m = m_max, no pair is left.':'每個單字都已合併完成，達到上限 m_max，沒有配對可再合併。';
+  if(!best && eq2Cur==='sw') note+=en?' Table 1 lists 11 merges for this sentence; Algorithm 1 on the listed subwords takes 10.':'Table 1 記載此句為 11 次；依 Algorithm 1 對表中切分計算為 10 次。';
+  if(best) note=(en?'Next merge: ':'下一次合併：')+best.k+(tie?(en?'. Other pairs have the same count; the paper gives no tie rule, so the first one in the sentence is taken here.':'。另有配對次數相同；論文未說明先後，此處取句中最先出現者。'):(en?', the only pair with the highest count.':'，為次數最高的唯一配對。'));
+  document.getElementById('eq2-note').textContent=note;
 }
+eq2Btns.forEach(function(b){
+  b.addEventListener('click',function(){
+    eq2Cur=b.dataset.ex; eq2Slider.max=EQ2_STATES[eq2Cur].length-1; eq2Slider.value=0;
+    eq2Btns.forEach(function(x){ x.setAttribute('aria-pressed', x===b?'true':'false'); });
+    updateEq2();
+  });
+});
 if(eq2Slider) eq2Slider.addEventListener('input', updateEq2);
 
-var EQ3_DATA={
-  replayed:{subs:['re','play','ed'], vec:'[0.21, −0.57, …, 0.08]'},
-  replay:{subs:['re','play'], vec:'[0.17, −0.49, …, 0.11]'},
-  plays:{subs:['play','s'], vec:'[−0.03, 0.36, …, 0.25]'}
-};
-var eq3Cur='replayed', eq3Btns=document.querySelectorAll('#eq3-btns .seg-btn');
+var EQ3_DATA={ improvement:['im','prove','ment'], improve:['im','prove'], boreshaj:['bor','esh','aj'] };
+var eq3Cur='improvement', eq3Btns=document.querySelectorAll('#eq3-btns .seg-btn');
 function updateEq3(){
   var tr=document.getElementById('eq3-trace'); if(!tr) return;
-  var d=EQ3_DATA[eq3Cur]||EQ3_DATA.replayed;
-  var chips=d.subs.map(function(s){return '<span class="tk">'+s+'</span>';}).join('');
+  var chips=EQ3_DATA[eq3Cur].map(function(s){return '<span class="tk">'+s+'</span>';}).join('');
   tr.innerHTML = (LANG==='en'
-    ? 'Input subwords '+chips+' → Frozen <b>H<sub>θ</sub></b> → <code>'+d.vec+'</code> (unseen in static 𝒱<sub>init</sub>, computed independently)'
-    : '拆回原始子詞 '+chips+' → 送入凍結超網路 <b>H<sub>θ</sub></b> → 輸出向量 <code>'+d.vec+'</code>（原詞表未收錄，逐詞元獨立生成）');
+    ? 'Subwords from the original tokenizer '+chips+' → their original embeddings → frozen <b>H<sub>θ</sub></b> → <code>E('+eq3Cur+')</code>, one <i>d</i>-dimensional vector'
+    : '拆回原分詞器的子詞 '+chips+' → 取其原有嵌入向量 → 凍結超網路 <b>H<sub>θ</sub></b> → <code>E('+eq3Cur+')</code>，一個 <i>d</i> 維向量');
 }
 eq3Btns.forEach(function(b){
   b.addEventListener('click',function(){
